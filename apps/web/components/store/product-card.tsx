@@ -91,7 +91,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
           <Link
             href={productUrl}
-            className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+            className="orion-arcade-action inline-flex shrink-0 items-center bg-primary px-3 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90"
           >
             {t("product.buyNow")}
           </Link>
@@ -112,4 +112,3 @@ export function ProductCard({ product }: ProductCardProps) {
     </div>
   )
 }
-

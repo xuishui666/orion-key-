@@ -399,58 +399,122 @@ select:-webkit-autofill {
   --scheme-glow: 188 93% 71%;
 }
 
+.orion-store.dark {
+  overflow-x: clip;
+  --background: 245 42% 6%;
+  --card: 245 38% 11%;
+  --popover: 249 35% 13%;
+  --muted: 245 34% 15%;
+  --accent: 251 39% 20%;
+  --border: 253 32% 29%;
+  --input: 253 32% 36%;
+  --primary: 168 100% 73%;
+  --ring: 168 100% 73%;
+}
+
+.orion-store > header {
+  border-bottom-color: #f635ab77;
+}
+
 .orion-hero {
   position: relative;
   isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 500px;
+  width: 100vw;
+  margin-inline: calc((100% - 100vw) / 2);
+  padding-inline: max(24px, calc((100vw - 1232px) / 2));
+  background: #0a0617;
+  box-shadow: inset 0 -1px #f638b9;
   overflow: hidden;
-  padding: clamp(1.4rem, 5vw, 3.5rem);
-  border: 1px solid hsl(var(--border));
-  border-radius: 1.25rem;
-  background:
-    linear-gradient(#77caff12 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, #77caff12 1px, transparent 1px) 0 0 / 32px 32px,
-    radial-gradient(ellipse at 81% 50%, #153b63, transparent 62%),
-    #0d182a;
 }
 
-.orion-orbit {
+.orion-arcade-field {
   position: absolute;
-  top: 50%;
-  right: 10%;
-  width: clamp(10rem, 21vw, 16rem);
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 32%, #75f4ff, #2275bd 17%, #10294d 48%, #091626 68%);
-  box-shadow: 0 0 70px #329cf849, inset 0 0 30px #5de7ff88;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.orion-orbit::after {
-  content: "";
-  position: absolute;
-  inset: 32% -25%;
-  transform: rotate(-24deg);
-  border: 2px solid #69daff;
-  border-radius: 50%;
-  box-shadow: 0 0 22px #37aaff99;
+.orion-arcade-content {
+  padding-block: 3rem;
+  text-shadow: 0 2px 20px #02010d;
+}
+
+.orion-arcade-title {
+  margin-block: 1rem;
+  color: white;
+  font-size: clamp(2.8rem, 7vw, 5.875rem);
+  font-weight: 950;
+  line-height: 1.05;
+  letter-spacing: -0.06em;
+  text-shadow: 4px 3px #f62fa9, -3px -1px #17ccf0;
+}
+
+.orion-arcade-title span {
+  display: block;
+  color: #7dfff0;
+}
+
+.orion-arcade-action {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+
+.orion-arcade-action:focus-visible {
+  outline: 2px solid #07151c;
+  outline-offset: -4px;
+}
+
+.orion-catalog h2 {
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+}
+
+.orion-catalog button[aria-pressed] {
+  border-radius: 0.125rem;
+}
+
+.orion-catalog button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px #ff69cf;
 }
 
 .orion-product {
   padding: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  background: linear-gradient(#101023, #101023) padding-box,
+    linear-gradient(135deg, #8b44d0, #29253d 38%, #0e8f91) border-box;
 }
 
 .orion-product:hover,
 .orion-product:focus-within {
-  border-color: hsl(var(--primary) / 0.65);
+  border-color: transparent;
+  background: linear-gradient(#131229, #131229) padding-box,
+    linear-gradient(135deg, #eb54d1, #6051a3 45%, #63eaff) border-box;
 }
 
 .orion-product-art {
-  background: radial-gradient(ellipse at 50% 65%, #225280, #101e35 72%);
+  background: radial-gradient(ellipse at 50% 65%, #272f74, #101629 72%);
 }
 
-@media (max-width: 900px) {
-  .orion-orbit {
-    right: -2%;
-    opacity: 0.35;
+@media (max-width: 680px) {
+  .orion-hero {
+    min-height: 400px;
+    padding-inline: 16px;
+  }
+
+  .orion-arcade-field {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orion-product,
+  .orion-product img {
+    transition: none;
+    transform: none !important;
   }
 }

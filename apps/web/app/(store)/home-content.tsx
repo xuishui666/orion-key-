@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react"
 import Link from "next/link"
+import { ArcadeField } from "./arcade-field"
 import { Search } from "lucide-react"
 import { useLocale, useSearch, useSiteConfig } from "@/lib/context"
 import { ProductCard } from "@/components/store/product-card"
@@ -71,17 +72,17 @@ export function HomeContent({ products, categories,
   return (
     <div className="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] flex flex-col gap-6">
       <section className="orion-hero">
-        <span className="orion-orbit" aria-hidden="true" />
-        <div className="relative z-10">
+        <ArcadeField />
+        <div className="orion-arcade-content relative z-10">
           <p className="text-sm font-semibold tracking-wide text-primary">{config?.site_name || "Orion Key"}</p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">
-            {zh ? "数字商品，即买即用" : "Digital goods, ready to use"}
+          <h1 className="orion-arcade-title">
+            {zh ? <>数字商品<span>即买即用</span></> : <>Digital goods<span>Ready to use</span></>}
           </h1>
           <p className="mt-4 text-muted-foreground">
             {zh ? "浏览商品，选择规格并下单。" : "Browse products, choose an option, and place your order."}
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
-            <a href="#catalog" className="rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground hover:bg-primary/90">
+            <a href="#catalog" className="orion-arcade-action bg-primary px-4 py-2.5 font-semibold text-primary-foreground hover:bg-primary/90">
               {zh ? "浏览商品 ↓" : "Browse products ↓"}
             </a>
             <Link href="/order/query" className="rounded-lg border border-border bg-card px-4 py-2.5 font-semibold hover:border-primary">
@@ -101,7 +102,7 @@ export function HomeContent({ products, categories,
       />
 
       {/* Controls */}
-      <div id="catalog" className="flex scroll-mt-24 flex-col gap-4">
+      <div id="catalog" className="orion-catalog flex scroll-mt-24 flex-col gap-4">
         <h2 className="text-2xl font-bold">{zh ? "商品目录" : "Product catalog"}</h2>
         {/* Category tabs */}
         <div className="flex flex-wrap items-center gap-2">
