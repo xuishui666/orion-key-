@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
+import Link from "next/link"
 import { Search } from "lucide-react"
 import { useLocale, useSearch, useSiteConfig } from "@/lib/context"
 import { ProductCard } from "@/components/store/product-card"
@@ -20,7 +21,8 @@ interface HomeContentProps {
 
 export function HomeContent({ products, categories,
   noticeTitle, noticeBody, noticeFont, noticeSize, noticeColor }: HomeContentProps) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
+  const zh = locale === "zh"
   const { config } = useSiteConfig()
   const { searchQuery, sortBy, inStockOnly, priceMin, priceMax } = useSearch()
 
@@ -68,6 +70,26 @@ export function HomeContent({ products, categories,
 
   return (
     <div className="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] flex flex-col gap-6">
+      <section className="orion-hero">
+        <span className="orion-orbit" aria-hidden="true" />
+        <div className="relative z-10">
+          <p className="text-sm font-semibold tracking-wide text-primary">{config?.site_name || "Orion Key"}</p>
+          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">
+            {zh ? "数字商品，即买即用" : "Digital goods, ready to use"}
+          </h1>
+          <p className="mt-4 text-muted-foreground">
+            {zh ? "浏览商品，选择规格并下单。" : "Browse products, choose an option, and place your order."}
+          </p>
+          <div className="mt-7 flex flex-wrap gap-2">
+            <a href="#catalog" className="rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground hover:bg-primary/90">
+              {zh ? "浏览商品 ↓" : "Browse products ↓"}
+            </a>
+            <Link href="/order/query" className="rounded-lg border border-border bg-card px-4 py-2.5 font-semibold hover:border-primary">
+              {t("nav.orders")}
+            </Link>
+          </div>
+        </div>
+      </section>
       <HomeAnnouncement
         title={noticeTitle ?? "公告"}
         body={noticeBody ?? ""}
@@ -79,11 +101,12 @@ export function HomeContent({ products, categories,
       />
 
       {/* Controls */}
-      <div className="flex flex-col gap-5">
+      <div id="catalog" className="flex scroll-mt-24 flex-col gap-4">
+        <h2 className="text-2xl font-bold">{zh ? "商品目录" : "Product catalog"}</h2>
         {/* Category tabs */}
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => setSelectedCategory(null)}
+            aria-pressed={selectedCategory === null} onClick={() => setSelectedCategory(null)}
             className={cn(
               "rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-all duration-200",
               selectedCategory === null
@@ -95,7 +118,7 @@ export function HomeContent({ products, categories,
           </button>
           {categories.map((cat) => (
             <button
-              key={cat.id}
+              key={cat.id} aria-pressed={selectedCategory === cat.id}
               onClick={() =>
                 setSelectedCategory(cat.id === selectedCategory ? null : cat.id)
               }
@@ -114,7 +137,7 @@ export function HomeContent({ products, categories,
 
       {/* Product Grid */}
       {filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

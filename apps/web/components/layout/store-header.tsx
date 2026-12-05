@@ -3,8 +3,8 @@
 import { useCallback, useRef, useState, useEffect } from "react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
-import { User, LogIn, Menu, X, Globe, Moon, Sun, Package, Search, Settings, ChevronDown, SlidersHorizontal, LogOut, ClipboardList } from "lucide-react"
-import { useAuth, useLocale, useTheme, useColorScheme, useSearch, useSiteConfig, COLOR_SCHEMES, type SortKey } from "@/lib/context"
+import { User, LogIn, Menu, X, Globe, Orbit, Search, Settings, ChevronDown, SlidersHorizontal, LogOut, ClipboardList } from "lucide-react"
+import { useAuth, useLocale, useSearch, useSiteConfig, type SortKey } from "@/lib/context"
 import { cn } from "@/lib/utils"
 
 interface StoreHeaderProps {
@@ -13,9 +13,7 @@ interface StoreHeaderProps {
 
 export function StoreHeader({ siteName }: StoreHeaderProps) {
   const { t, locale, setLocale } = useLocale()
-  const { setTheme, resolvedTheme } = useTheme()
   const { isLoggedIn, user, logout, authLoaded } = useAuth()
-  const { colorScheme, setColorScheme } = useColorScheme()
   const { config: siteConfig } = useSiteConfig()
   const {
     searchQuery, setSearchQuery,
@@ -29,7 +27,6 @@ export function StoreHeader({ siteName }: StoreHeaderProps) {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  const [colorPickerOpen, setColorPickerOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const sortRef = useRef<HTMLDivElement>(null)
@@ -68,7 +65,6 @@ export function StoreHeader({ siteName }: StoreHeaderProps) {
     { href: "/order/query", label: t("nav.orders") },
   ]
 
-  const toggleTheme = () => setTheme(resolvedTheme === "dark" ? "light" : "dark")
   const toggleLocale = () => setLocale(locale === "zh" ? "en" : "zh")
 
   const sortOptions: { key: SortKey; label: string }[] = [
@@ -97,9 +93,9 @@ export function StoreHeader({ siteName }: StoreHeaderProps) {
             {siteConfig?.logo_url ? (
               <img src={siteConfig.logo_url} alt={siteName || siteConfig?.site_name || ""} className="h-6 w-6 rounded object-contain" />
             ) : (
-              <Package className="h-6 w-6 text-primary" />
+              <Orbit className="h-6 w-6 text-primary" />
             )}
-            <span className="hidden text-lg font-extrabold tracking-tight sm:inline">{siteName || siteConfig?.site_name}</span>
+            <span className="hidden text-lg font-extrabold tracking-wide sm:inline">{siteName || siteConfig?.site_name || "Orion Key"}</span>
           </Link>
         </div>
 
@@ -142,52 +138,6 @@ export function StoreHeader({ siteName }: StoreHeaderProps) {
                 {t("home.searchButton")}
               </span>
             )}
-          </button>
-
-          {/* Color Scheme Picker (hidden on mobile, in hamburger menu) */}
-          <div className="relative hidden sm:block">
-            <button
-              onClick={() => setColorPickerOpen(!colorPickerOpen)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-              aria-label="Color scheme"
-            >
-              <span className="h-4 w-4 rounded-full bg-primary" />
-            </button>
-            {colorPickerOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setColorPickerOpen(false)} />
-                <div className="absolute right-0 z-50 mt-1 flex gap-1.5 rounded-lg border border-border bg-popover p-2 shadow-lg">
-                  {COLOR_SCHEMES.map((scheme) => (
-                    <button
-                      key={scheme.key}
-                      onClick={() => {
-                        setColorScheme(scheme.key)
-                        setColorPickerOpen(false)
-                      }}
-                      style={{ backgroundColor: scheme.color }}
-                      className={cn(
-                        "h-6 w-6 rounded-full transition-all",
-                        colorScheme === scheme.key
-                          ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                          : "hover:scale-110"
-                      )}
-                      aria-label={scheme.label}
-                      title={scheme.label}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Theme Toggle */}
-          <button
-            onClick={toggleTheme}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-            aria-label="Toggle theme"
-          >
-            <Sun className="h-4 w-4 dark:hidden" />
-            <Moon className="h-4 w-4 hidden dark:block" />
           </button>
 
           {/* Locale Toggle */}
@@ -377,27 +327,6 @@ export function StoreHeader({ siteName }: StoreHeaderProps) {
                 </Link>
               )
             })}
-            {/* Color scheme (mobile only) */}
-            <hr className="my-1 border-border sm:hidden" />
-            <div className="flex items-center gap-2 px-3 py-2 sm:hidden">
-              <span className="text-sm text-muted-foreground">{locale === "zh" ? "主题色" : "Theme"}</span>
-              <div className="flex gap-1.5">
-                {COLOR_SCHEMES.map((scheme) => (
-                  <button
-                    key={scheme.key}
-                    onClick={() => setColorScheme(scheme.key)}
-                    style={{ backgroundColor: scheme.color }}
-                    className={cn(
-                      "h-5 w-5 rounded-full transition-all",
-                      colorScheme === scheme.key
-                        ? "ring-2 ring-foreground ring-offset-1 ring-offset-background"
-                        : ""
-                    )}
-                    aria-label={scheme.label}
-                  />
-                ))}
-              </div>
-            </div>
           </div>
         </nav>
       )}

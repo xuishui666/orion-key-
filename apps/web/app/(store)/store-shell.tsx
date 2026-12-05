@@ -146,7 +146,7 @@ export function StoreShell({ siteName, children }: StoreShellProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="orion-store dark flex min-h-screen flex-col bg-background text-foreground">
       <VisitTracker />
       {isMaintenance && isAdmin && <MaintenanceAdminBanner />}
       <AnnouncementBar />

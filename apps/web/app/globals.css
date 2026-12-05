@@ -372,3 +372,85 @@ select:-webkit-autofill {
     font-size: 16px;
   }
 }
+
+.orion-store.dark {
+  color-scheme: dark;
+  --background: 218 52% 6%;
+  --foreground: 212 100% 96%;
+  --card: 218 51% 11%;
+  --card-foreground: 212 100% 96%;
+  --popover: 218 49% 13%;
+  --popover-foreground: 212 100% 96%;
+  --primary: 188 93% 71%;
+  --primary-foreground: 206 79% 11%;
+  --secondary: 217 46% 17%;
+  --secondary-foreground: 212 100% 96%;
+  --muted: 217 43% 15%;
+  --muted-foreground: 215 31% 75%;
+  --accent: 216 45% 20%;
+  --accent-foreground: 188 93% 77%;
+  --destructive: 0 66% 47%;
+  --border: 215 34% 28%;
+  --input: 215 34% 34%;
+  --ring: 188 93% 71%;
+  --scheme-gradient-from: 210 92% 53%;
+  --scheme-gradient-via: 188 93% 71%;
+  --scheme-gradient-to: 195 88% 58%;
+  --scheme-glow: 188 93% 71%;
+}
+
+.orion-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.4rem, 5vw, 3.5rem);
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(#77caff12 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, #77caff12 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(ellipse at 81% 50%, #153b63, transparent 62%),
+    #0d182a;
+}
+
+.orion-orbit {
+  position: absolute;
+  top: 50%;
+  right: 10%;
+  width: clamp(10rem, 21vw, 16rem);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 32%, #75f4ff, #2275bd 17%, #10294d 48%, #091626 68%);
+  box-shadow: 0 0 70px #329cf849, inset 0 0 30px #5de7ff88;
+}
+
+.orion-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 32% -25%;
+  transform: rotate(-24deg);
+  border: 2px solid #69daff;
+  border-radius: 50%;
+  box-shadow: 0 0 22px #37aaff99;
+}
+
+.orion-product {
+  padding: 0.75rem;
+}
+
+.orion-product:hover,
+.orion-product:focus-within {
+  border-color: hsl(var(--primary) / 0.65);
+}
+
+.orion-product-art {
+  background: radial-gradient(ellipse at 50% 65%, #225280, #101e35 72%);
+}
+
+@media (max-width: 900px) {
+  .orion-orbit {
+    right: -2%;
+    opacity: 0.35;
+  }
+}

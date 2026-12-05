@@ -4,14 +4,14 @@ import Link from "next/link"
 import { Zap, Package, AlertTriangle } from "lucide-react"
 import type { ProductCard as ProductCardType } from "@/types"
 import { useLocale } from "@/lib/context"
-import { cn, getCurrencySymbol } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 
 interface ProductCardProps {
   product: ProductCardType
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
 
   const inStock = product.stock_available > 0
   const lowStock = product.stock_available > 0 && product.stock_available <= 10
@@ -25,11 +25,11 @@ export function ProductCard({ product }: ProductCardProps) {
   const productUrl = `/product/${product.id}`
 
   return (
-    <div className="group/card relative flex flex-col overflow-hidden rounded-xl border border-border/60 bg-card transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg hover:shadow-black/5">
+    <div className="orion-product group/card relative flex flex-col overflow-hidden rounded-xl border border-border/60 bg-card transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg hover:shadow-black/5">
       {/* Image */}
       <Link
         href={productUrl}
-        className="relative block aspect-[4/3.2] cursor-pointer bg-muted"
+        className="relative block aspect-[2/1] cursor-pointer overflow-hidden rounded-lg bg-muted"
       >
         {product.cover_url ? (
           <img
@@ -38,8 +38,8 @@ export function ProductCard({ product }: ProductCardProps) {
             className="h-full w-full object-cover transition-transform duration-300 will-change-transform hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted to-muted/50">
-            <Package className="h-8 w-8 text-muted-foreground/20" />
+          <div className="orion-product-art flex h-full w-full items-center justify-center">
+            <Package className="h-8 w-8 text-primary" />
           </div>
         )}
       </Link>
@@ -82,24 +82,11 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-1 border-t border-border/40 pt-2">
-          <div className="flex flex-wrap items-baseline gap-x-0.5">
-            <span className="text-sm font-extrabold text-primary">
-              {getCurrencySymbol(product.currency)}
-            </span>
-            <span className="text-xl font-extrabold tracking-tight text-primary">
-              {product.base_price.toFixed(2)}
-            </span>
-            {product.has_specs && (
-              <span className="ml-0.5 text-xs text-muted-foreground">
-                {t("home.startFrom")}
-              </span>
-            )}
-          </div>
           <Link
             href={productUrl}
-            className="scheme-glow inline-flex shrink-0 cursor-pointer items-center rounded-lg bg-primary px-2 py-1.5 text-sm font-bold text-primary-foreground transition-all hover:brightness-110 sm:px-3.5"
+            className="inline-flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:border-primary hover:text-primary"
           >
-            {t("product.buyNow")}
+            {locale === "zh" ? "查看详情" : "View details"} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </div>
