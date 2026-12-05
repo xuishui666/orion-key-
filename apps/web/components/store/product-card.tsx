@@ -4,14 +4,14 @@ import Link from "next/link"
 import { Zap, Package, AlertTriangle } from "lucide-react"
 import type { ProductCard as ProductCardType } from "@/types"
 import { useLocale } from "@/lib/context"
-import { cn } from "@/lib/utils"
+import { cn, getCurrencySymbol } from "@/lib/utils"
 
 interface ProductCardProps {
   product: ProductCardType
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { t, locale } = useLocale()
+  const { t } = useLocale()
 
   const inStock = product.stock_available > 0
   const lowStock = product.stock_available > 0 && product.stock_available <= 10
@@ -81,12 +81,19 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-1 border-t border-border/40 pt-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-2">
+          <div className="flex flex-wrap items-baseline gap-x-1 text-primary">
+            <span className="text-sm font-bold">{getCurrencySymbol(product.currency)}</span>
+            <span className="text-xl font-extrabold tracking-tight">{product.base_price.toFixed(2)}</span>
+            {product.has_specs && (
+              <span className="text-xs text-muted-foreground">{t("home.startFrom")}</span>
+            )}
+          </div>
           <Link
             href={productUrl}
-            className="inline-flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:border-primary hover:text-primary"
+            className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90"
           >
-            {locale === "zh" ? "查看详情" : "View details"} <span aria-hidden="true">→</span>
+            {t("product.buyNow")}
           </Link>
         </div>
       </div>
@@ -105,3 +112,4 @@ export function ProductCard({ product }: ProductCardProps) {
     </div>
   )
 }
+
