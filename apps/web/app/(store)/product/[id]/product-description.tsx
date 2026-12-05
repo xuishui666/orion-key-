@@ -19,12 +19,13 @@ export function ProductDescription({ product }: { product: ProductDetail }) {
       </div>
 
       {product.detail_md ? (
-        <div className="prose prose-sm max-w-none text-muted-foreground dark:prose-invert">
+        <div className="prose prose-sm max-w-none text-muted-foreground [overflow-wrap:anywhere] dark:prose-invert prose-p:whitespace-pre-line">
           <ReactMarkdown>{product.detail_md}</ReactMarkdown>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">{product.description}</p>
+        <p className="whitespace-pre-line text-sm text-muted-foreground [overflow-wrap:anywhere]">{product.description}</p>
       )}
     </div>
   )
 }
+
