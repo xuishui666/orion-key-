@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { PendingTransfers } from "./pending-transfers"
 import { RevenueStats } from "@/components/admin/revenue-stats"
 import { Search, ChevronDown, Eye, Download, ChevronLeft, ChevronRight, X, CheckCircle, Trash2 } from "lucide-react"
 import { cn, stripInvisible } from "@/lib/utils"
@@ -167,6 +168,10 @@ export default function AdminOrdersPage() {
       </div>
 
       <RevenueStats key={statsRevision} />
+      <PendingTransfers onChange={() => {
+        setStatsRevision(value => value + 1)
+        void fetchOrders()
+      }} />
       <button type="button" disabled={!selected.length || deleting} onClick={() => deleteOrders(selected)} className="flex w-fit items-center gap-2 rounded border border-input p-2 text-sm text-destructive disabled:opacity-50"><Trash2 className="h-4 w-4" />批量删除 ({selected.length})</button>
       {/* Filters */}
       <div className="flex flex-wrap gap-3">

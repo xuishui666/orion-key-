@@ -1,5 +1,6 @@
 package com.orionkey;
 
+import com.orionkey.constant.CardKeyStatus;
 import com.orionkey.constant.ErrorCode;
 import com.orionkey.constant.OrderStatus;
 import com.orionkey.entity.*;
@@ -30,6 +31,35 @@ class PaymentRegressionTests {
     @Autowired AdminOrderService adminOrders;
     @Autowired AdminCardKeyService adminKeys;
     @MockitoBean com.orionkey.service.impl.PaymentServiceImpl payments;
+
+    @Test
+    void duplicateLinesAndRepeatImportsCreateIndependentStockWithoutChangingSoldCards() {
+        Product product = new Product();
+        product.setTitle("Reusable card");
+        product.setCategoryId(UUID.randomUUID());
+        product.setBasePrice(BigDecimal.TEN);
+        products.saveAndFlush(product);
+        UUID productId = product.getId(), orderId = UUID.randomUUID(), admin = UUID.randomUUID();
+        CardKey sold = new CardKey();
+        sold.setProductId(productId);
+        sold.setContent("shared-code");
+        sold.setStatus(CardKeyStatus.SOLD);
+        sold.setOrderId(orderId);
+        keys.saveAndFlush(sold);
+
+        var batch = adminKeys.importCardKeys(Map.of("product_id", productId.toString(),
+                "content", "shared-code\r\n  \n shared-code "), admin);
+        assertEquals(2, batch.get("success_count"));
+        assertEquals(0, batch.get("fail_count"));
+        assertNull(batch.get("fail_detail"));
+        adminKeys.importCardKeys(Map.of("product_id", productId.toString(), "content", "shared-code"), admin);
+        assertEquals(3, keys.countByProductIdAndStatus(productId, CardKeyStatus.AVAILABLE));
+        var original = keys.findByOrderId(orderId);
+        assertEquals(1, original.size());
+        assertEquals(sold.getId(), original.getFirst().getId());
+        assertEquals(CardKeyStatus.SOLD, original.getFirst().getStatus());
+        assertEquals("shared-code", original.getFirst().getContent());
+    }
 
     @Test
     void gatewayFailureKeepsCommittedOrderAndItems() {

@@ -92,32 +92,20 @@ public class AdminCardKeyServiceImpl implements AdminCardKeyService {
         }
 
         String[] lines = content.split("\\r?\\n");
-        int total = 0, success = 0, fail = 0;
-        StringBuilder failDetail = new StringBuilder();
+        // Each nonblank line represents one independently sellable unit.
         List<CardKey> importedCardKeys = new ArrayList<>();
-
         for (String line : lines) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
-            total++;
-
-            if (cardKeyRepository.existsByContentAndProductIdAndSpecId(trimmed, productId, specId)) {
-                fail++;
-                failDetail.append("重复: ").append(trimmed).append("\n");
-                continue;
-            }
-
             CardKey key = new CardKey();
             key.setProductId(productId);
             key.setSpecId(specId);
             key.setContent(trimmed);
             key.setStatus(CardKeyStatus.AVAILABLE);
-            cardKeyRepository.save(key);
             importedCardKeys.add(key);
-            success++;
         }
 
-        if (total == 0) {
+        if (importedCardKeys.isEmpty()) {
             throw new BusinessException(ErrorCode.CARD_KEY_FORMAT_ERROR, "卡密导入格式错误");
         }
 
@@ -125,17 +113,13 @@ public class AdminCardKeyServiceImpl implements AdminCardKeyService {
         batch.setProductId(productId);
         batch.setSpecId(specId);
         batch.setImportedBy(importedBy);
-        batch.setTotalCount(total);
-        batch.setSuccessCount(success);
-        batch.setFailCount(fail);
-        batch.setFailDetail(fail > 0 ? failDetail.toString() : null);
+        batch.setTotalCount(importedCardKeys.size());
+        batch.setSuccessCount(importedCardKeys.size());
+        batch.setFailCount(0);
         cardImportBatchRepository.save(batch);
 
-        // Update import batch id on successfully imported card keys
-        for (CardKey key : importedCardKeys) {
-            key.setImportBatchId(batch.getId());
-            cardKeyRepository.save(key);
-        }
+        importedCardKeys.forEach(key -> key.setImportBatchId(batch.getId()));
+        cardKeyRepository.saveAll(importedCardKeys);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", batch.getId());
