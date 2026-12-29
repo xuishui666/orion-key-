@@ -2,91 +2,173 @@
 
 import { useEffect, useRef } from "react"
 
+const scenes = [
+  { name: "grid", beam: "#7dfff0", flare: "#fa36ad" },
+  { name: "waves", beam: "#83edff", flare: "#536bff" },
+  { name: "eclipse", beam: "#ffda93", flare: "#ff5542" },
+  { name: "tunnel", beam: "#dbbaff", flare: "#9d4dff" },
+]
+
+let previous = -1
+
+function nextScene() {
+  try {
+    const saved = sessionStorage.getItem("orion.hero")
+    if (saved !== null) previous = scenes.findIndex(scene => scene.name === saved)
+  } catch { /* Keep the in-memory selection when storage is blocked. */ }
+  previous = previous < 0 ? Math.floor(Math.random() * scenes.length)
+    : (previous + 1 + Math.floor(Math.random() * (scenes.length - 1))) % scenes.length
+  const scene = scenes[previous]
+  try { sessionStorage.setItem("orion.hero", scene.name) } catch { /* Private browsing */ }
+  return scene
+}
+
 export function ArcadeField() {
   const ref = useRef<HTMLCanvasElement>(null)
+  const selection = useRef<typeof scenes[number] | null>(null)
 
   useEffect(() => {
-    const field = ref.current
-    const hero = field?.parentElement
-    const ctx = field?.getContext("2d")
-    if (!field || !hero || !ctx) return
+    const canvas = ref.current
+    const hero = canvas?.parentElement
+    const ctx = canvas?.getContext("2d")
+    if (!canvas || !hero || !ctx) return
 
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let width = 0, height = 0, frame = 0;
-    let pointer: number | null = null;
-    const onPointerMove = (event: PointerEvent) => {
-      const bounds = hero.getBoundingClientRect();
-      pointer = (event.clientX - bounds.left) / bounds.width;
-    };
-    const onPointerLeave = () => { pointer = null; };
-    hero.addEventListener('pointermove', onPointerMove);
-    hero.addEventListener('pointerleave', onPointerLeave);
-    const size = () => {
-      width = field.clientWidth;
-      height = field.clientHeight;
-      const scale = Math.min(devicePixelRatio || 1, 2);
-      field.width = width * scale;
-      field.height = height * scale;
-      ctx.setTransform(scale,0,0,scale,0,0);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)")
+    let scene = selection.current ?? nextScene()
+    let frame = 0
+    let visible = true
+    let offset = 0
+    let width = 0
+    let height = 0
+
+    const draw = (ms: number) => {
+      if (!visible || !width || !height) return
+      const time = motion.matches ? 0 : ms / 1000
+      const x = width * (width < 680 ? .84 : .75) + (motion.matches ? 0 : offset)
+      const y = height * .51
+      const radius = Math.min(height * .43, width * .23)
+      const { name, beam, flare } = scene
+      ctx.clearRect(0, 0, width, height)
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 3)
+      glow.addColorStop(0, flare + "68")
+      glow.addColorStop(1, flare + "00")
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, width, height)
+      ctx.save()
+      ctx.translate(x, y)
+
+      if (name === "grid") {
+        ctx.strokeStyle = flare + "66"
+        ctx.beginPath()
+        for (let i = -16; i <= 16; i++) {
+          ctx.moveTo(i * 6, 0)
+          ctx.lineTo(i * width * .1, height / 2)
+        }
+        for (let i = 0; i < 11; i++) {
+          const depth = (i / 11 + time * .17) % 1
+          const row = depth ** 2 * height / 2
+          ctx.moveTo(-width, row)
+          ctx.lineTo(width, row)
+        }
+        ctx.stroke()
+        for (let i = 0; i < 8; i++) {
+          const angle = time * (.2 + i * .04) + i * 1.7
+          const size = radius * (.6 + i * .19)
+          ctx.strokeStyle = i % 2 ? flare : beam
+          ctx.beginPath()
+          ctx.ellipse(0, 0, size, size * .42, -.2, angle, angle + 1.55)
+          ctx.stroke()
+        }
+      } else if (name === "waves") {
+        for (let i = 0; i < 26; i++) {
+          ctx.strokeStyle = i % 5 ? flare + "aa" : beam
+          ctx.beginPath()
+          for (let u = -x; u <= width - x + 4; u += 4) {
+            const phase = u / 92 + time * .65 + i * .1
+            ctx.lineTo(u, Math.sin(phase) * radius * .57 + (i - 13) * 3)
+          }
+          ctx.stroke()
+        }
+      } else if (name === "eclipse") {
+        ctx.shadowColor = flare
+        ctx.shadowBlur = 26
+        ctx.fillStyle = "#10091a"
+        ctx.strokeStyle = beam
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc(0, 0, radius * .76, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+        ctx.rotate(-.24)
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath()
+          ctx.ellipse(0, 0, radius * (1.55 + i * .12), radius * .19 + i * 3, 0, 0, Math.PI)
+          ctx.strokeStyle = i === 0 ? beam : flare + "88"
+          ctx.stroke()
+        }
+        ctx.fillStyle = beam
+        ctx.beginPath()
+        ctx.arc(Math.cos(time * .6) * radius * 1.55, Math.sin(time * .6) * radius * .19, 4, 0, Math.PI * 2)
+        ctx.fill()
+      } else {
+        for (let i = 0; i < 16; i++) {
+          const depth = (i / 16 + time * .09) % 1
+          const size = radius * (.12 + depth ** 2 * 3)
+          ctx.strokeStyle = i % 4 ? flare : beam
+          ctx.globalAlpha = Math.sin(depth * Math.PI)
+          ctx.beginPath()
+          for (let side = 0; side < 6; side++) {
+            const angle = side * Math.PI / 3 + depth + time * .12
+            ctx.lineTo(Math.cos(angle) * size, Math.sin(angle) * size)
+          }
+          ctx.closePath()
+          ctx.stroke()
+        }
+      }
+      ctx.restore()
+      if (!motion.matches) frame = requestAnimationFrame(draw)
     }
-    const paint = (ms: number) => {
-      ctx.clearRect(0,0,width,height);
-      const t = motion.matches ? 0 : ms / 1000;
-      const right = width * (width < 680 ? .84 : .76);
-      const x = right + (motion.matches ? 0 : ((pointer ?? .5) - .5) * width * .1);
-      const horizon = height * .55;
-      const radius = Math.min(width*.31,height*.55);
-      const glow = ctx.createRadialGradient(x,horizon,0,x,horizon,radius*1.5);
-      glow.addColorStop(0,'#8540f766');
-      glow.addColorStop(.48,'#dc319033');
-      glow.addColorStop(1,'#07071100');
-      ctx.fillStyle=glow;
-      ctx.fillRect(0,0,width,height);
-      ctx.save();
-      ctx.beginPath();ctx.rect(0,horizon,width,height-horizon);ctx.clip();
-      ctx.strokeStyle='#e84cf05c';
-      for(let i=-19;i<=19;i++){
-        ctx.beginPath();ctx.moveTo(x+i*5,horizon);ctx.lineTo(x+i*width*.16,height);ctx.stroke();
-      }
-      for(let i=0;i<14;i++){
-        const d=(i/14+t*.17)%1;
-        const y=horizon+d*d*(height-horizon);
-        ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke();
-      }
-      ctx.restore();
-      for(let i=0;i<9;i++){
-        const a=t*(.18+i*.025)+i*1.7;
-        const r=radius*(.4+i*.067);
-        ctx.save();ctx.translate(x,horizon);ctx.rotate(-.28+i*.072);
-        ctx.lineWidth=i%3===0?2:1;
-        ctx.strokeStyle=i%2?'#fc4ac6':'#55f6f1';
-        ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;
-        ctx.beginPath();ctx.ellipse(0,0,r,r*.57,0,a,a+1.3);ctx.stroke();
-        ctx.restore();
-      }
-      for(let i=0;i<58;i++){
-        const a=i*2.39996+t*.12;
-        const r=radius*(.14+((i*37)%61)/60);
-        ctx.fillStyle=i%3?'#ff74cd99':'#88fff3';
-        ctx.fillRect(x+Math.cos(a)*r,horizon+Math.sin(a)*r*.72,i%7===0?3:1.5,1.5);
-      }
-      if(!motion.matches) frame=requestAnimationFrame(paint);
-    }
+
     const restart = () => {
-      cancelAnimationFrame(frame);
-      size();
-      paint(performance.now());
+      cancelAnimationFrame(frame)
+      selection.current = scene
+      hero.style.setProperty("--beam", scene.beam)
+      hero.style.setProperty("--flare", scene.flare)
+      width = canvas.clientWidth
+      height = canvas.clientHeight
+      const scale = Math.min(devicePixelRatio || 1, 2)
+      canvas.width = width * scale
+      canvas.height = height * scale
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      draw(performance.now())
     }
-    const observer = new ResizeObserver(restart);
-    observer.observe(hero);
-    motion.addEventListener('change',restart);
-    restart();
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        scene = nextScene()
+        restart()
+      }
+    }
+    const move = (event: PointerEvent) => {
+      offset = (event.clientX - hero.getBoundingClientRect().left - width / 2) * .08
+    }
+    const resize = new ResizeObserver(restart)
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      restart()
+    })
+    resize.observe(hero)
+    visibility.observe(hero)
+    motion.addEventListener("change", restart)
+    window.addEventListener("pageshow", onShow)
+    hero.addEventListener("pointermove", move)
+    restart()
     return () => {
       cancelAnimationFrame(frame)
-      observer.disconnect()
-      motion.removeEventListener('change', restart)
-      hero.removeEventListener('pointermove', onPointerMove)
-      hero.removeEventListener('pointerleave', onPointerLeave)
+      resize.disconnect()
+      visibility.disconnect()
+      motion.removeEventListener("change", restart)
+      window.removeEventListener("pageshow", onShow)
+      hero.removeEventListener("pointermove", move)
     }
   }, [])
 

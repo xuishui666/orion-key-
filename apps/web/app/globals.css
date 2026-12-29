@@ -375,41 +375,29 @@ select:-webkit-autofill {
 
 .orion-store.dark {
   color-scheme: dark;
-  --background: 218 52% 6%;
+  --background: 245 42% 6%;
   --foreground: 212 100% 96%;
-  --card: 218 51% 11%;
+  --card: 245 38% 11%;
   --card-foreground: 212 100% 96%;
-  --popover: 218 49% 13%;
+  --popover: 249 35% 13%;
   --popover-foreground: 212 100% 96%;
-  --primary: 188 93% 71%;
+  --primary: 168 100% 73%;
   --primary-foreground: 206 79% 11%;
   --secondary: 217 46% 17%;
   --secondary-foreground: 212 100% 96%;
-  --muted: 217 43% 15%;
+  --muted: 245 34% 15%;
   --muted-foreground: 215 31% 75%;
-  --accent: 216 45% 20%;
+  --accent: 251 39% 20%;
   --accent-foreground: 188 93% 77%;
   --destructive: 0 66% 47%;
-  --border: 215 34% 28%;
-  --input: 215 34% 34%;
-  --ring: 188 93% 71%;
+  --border: 253 32% 29%;
+  --input: 253 32% 36%;
+  --ring: 168 100% 73%;
   --scheme-gradient-from: 210 92% 53%;
   --scheme-gradient-via: 188 93% 71%;
   --scheme-gradient-to: 195 88% 58%;
   --scheme-glow: 188 93% 71%;
-}
-
-.orion-store.dark {
   overflow-x: clip;
-  --background: 245 42% 6%;
-  --card: 245 38% 11%;
-  --popover: 249 35% 13%;
-  --muted: 245 34% 15%;
-  --accent: 251 39% 20%;
-  --border: 253 32% 29%;
-  --input: 253 32% 36%;
-  --primary: 168 100% 73%;
-  --ring: 168 100% 73%;
 }
 
 .orion-store > header {
@@ -421,12 +409,12 @@ select:-webkit-autofill {
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: 500px;
+  min-height: 240px;
   width: 100vw;
   margin-inline: calc((100% - 100vw) / 2);
   padding-inline: max(24px, calc((100vw - 1232px) / 2));
   background: #0a0617;
-  box-shadow: inset 0 -1px #f638b9;
+  box-shadow: inset 0 -1px var(--flare, #f638b9);
   overflow: hidden;
 }
 
@@ -436,26 +424,27 @@ select:-webkit-autofill {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #0003 28%, black 58%);
 }
 
 .orion-arcade-content {
-  padding-block: 3rem;
+  padding-block: 1.25rem;
   text-shadow: 0 2px 20px #02010d;
 }
 
 .orion-arcade-title {
-  margin-block: 1rem;
+  margin-block: .6rem;
   color: white;
-  font-size: clamp(2.8rem, 7vw, 5.875rem);
+  font-size: clamp(2rem, 4vw, 3.1rem);
   font-weight: 950;
   line-height: 1.05;
   letter-spacing: -0.06em;
-  text-shadow: 4px 3px #f62fa9, -3px -1px #17ccf0;
+  text-shadow: 2px 2px var(--flare, #f62fa9), -1px -1px var(--beam, #17ccf0);
 }
 
 .orion-arcade-title span {
   display: block;
-  color: #7dfff0;
+  color: var(--beam, #7dfff0);
 }
 
 .orion-arcade-action {
@@ -502,7 +491,7 @@ select:-webkit-autofill {
 
 @media (max-width: 680px) {
   .orion-hero {
-    min-height: 400px;
+    min-height: 208px;
     padding-inline: 16px;
   }
 

@@ -9,9 +9,7 @@ import type {
   ProductDetail,
   ProductSpec,
   Category,
-  Cart,
   CreateOrderRequest,
-  CreateCartOrderRequest,
   CreateOrderResult,
   DeliverResult,
   SiteConfig,
@@ -92,7 +90,7 @@ function handleUnauthorized() {
 }
 
 // ============================================================
-// Session Token (guest cart)
+// Guest session token
 // ============================================================
 
 function getSessionToken(): string | null {
@@ -167,7 +165,7 @@ function encodeOrderProof(proof: OrderProof): string {
     .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
 }
 
-async function createProtectedOrder(path: string, data: CreateOrderRequest | CreateCartOrderRequest, turnstileToken?: string) {
+async function createProtectedOrder(path: string, data: CreateOrderRequest, turnstileToken?: string) {
   const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("")
   const result = await request<CreateOrderResult>(path, {
     method: "POST", body: JSON.stringify({ ...data, access_token: token }), turnstileToken,
@@ -175,6 +173,7 @@ async function createProtectedOrder(path: string, data: CreateOrderRequest | Cre
   const id = result.payment.order_id
   orderProofs.set(id, { token })
   safeStorageSet("localStorage", `order_access_${id}`, token)
+  safeStorageSet("localStorage", "lastCreatedOrderId", id)
   return result
 }
 
@@ -336,42 +335,25 @@ export const productApi = {
 }
 
 // ============================================================
-// Cart
-// ============================================================
-
-export const cartApi = {
-  get: () =>
-    request<Cart>("/cart"),
-  addItem: (data: { product_id: string; spec_id: string | null; quantity: number }) =>
-    request<null>("/cart/items", { method: "POST", body: JSON.stringify(data) }),
-  updateItem: (itemId: string, quantity: number) =>
-    request<null>(`/cart/items/${itemId}`, { method: "PUT", body: JSON.stringify({ quantity }) }),
-  removeItem: (itemId: string) =>
-    request<null>(`/cart/items/${itemId}`, { method: "DELETE" }),
-}
-
-// ============================================================
 // Order
 // ============================================================
 
 export const orderApi = {
   create: (data: CreateOrderRequest, turnstileToken?: string) =>
     createProtectedOrder("/orders", data, turnstileToken),
-  createFromCart: (data: CreateCartOrderRequest, turnstileToken?: string) =>
-    createProtectedOrder("/orders/from-cart", data, turnstileToken),
   getStatus: (orderId: string) =>
     request<{ order_id: string; status: OrderStatus; expires_at: string; remaining_seconds: number; payment_url?: string; qrcode_url?: string; payment_method?: string; pay_url?: string; wallet_address?: string; crypto_amount?: string; chain?: string }>(`/orders/${orderId}/status`),
   refreshStatus: (orderId: string) =>
     request<{ status: OrderStatus }>(`/orders/${orderId}/refresh`, { method: "POST" }),
-  query: async (data: { order_ids?: string[]; emails?: string[]; lookup_password?: string }) => {
+  query: async (data: { order_ids?: string[]; emails?: string[]; email?: string; lookup_password?: string }) => {
     const credentials = Object.fromEntries((data.order_ids || []).map(id => [id, encodeOrderProof({
-      ...proofForOrder(id), ...(data.lookup_password ? { password: data.lookup_password } : {}),
+      ...proofForOrder(id), ...(data.email ? { email: data.email } : {}), ...(data.lookup_password ? { password: data.lookup_password } : {}),
     })]))
     const result = await request<OrderBrief[]>("/orders/query", {
-      method: "POST", body: JSON.stringify({ ...data, order_credentials: credentials }),
+      method: "POST", body: JSON.stringify({ order_ids: data.order_ids, emails: data.emails, lookup_password: data.lookup_password, order_credentials: credentials }),
     })
-    if (data.lookup_password) {
-      result.forEach(order => orderProofs.set(order.id, { email: data.emails?.[0], password: data.lookup_password }))
+    if (data.lookup_password || data.email) {
+      result.forEach(order => orderProofs.set(order.id, { email: data.email || data.emails?.[0], password: data.lookup_password }))
     }
     return result
   },

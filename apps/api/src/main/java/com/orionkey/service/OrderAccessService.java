@@ -26,9 +26,24 @@ public class OrderAccessService {
 
     public record Proof(String token, String email, String password) {}
 
+    public static String normalizeEmail(String value) {
+        String email = Objects.toString(value, "").trim().toLowerCase(Locale.ROOT);
+        if (email.length() > 254 || !email.matches("[a-z0-9_+%.-]+@[a-z0-9.-]+[.][a-z]{2,63}")
+                || email.contains("..") || email.startsWith(".") || email.contains(".@")) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "请输入有效的邮箱地址");
+        }
+        return email;
+    }
+
     public void initialize(Order order, Map<String, Object> request) {
         String token = Objects.toString(request.get("access_token"), "");
         String password = Objects.toString(request.get("lookup_password"), "");
+        if (!request.containsKey("lookup_password")) {
+            if (!token.matches("[a-f0-9]{64}")) deny();
+            order.setEmail(normalizeEmail(order.getEmail()));
+            order.setAccessTokenHash(hash(token));
+            return;
+        }
         if (!token.matches("[a-f0-9]{64}") || password.length() < 8
                 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "请设置至少 8 位查询密码（最多 72 字节）");
@@ -92,6 +107,10 @@ public class OrderAccessService {
     }
 
     private void require(Order order, Proof proof, String session) {
+        // Only an explicit order ID may be paired with email. Never allow email-only listing.
+        if (order.getAccessTokenHash() != null && order.getLookupPasswordHash() == null
+                && order.getEmail() != null && !order.getEmail().isBlank()
+                && proof.email() != null && order.getEmail().equalsIgnoreCase(proof.email().trim())) return;
         if (!permitted(order, proof, session)) deny();
     }
 

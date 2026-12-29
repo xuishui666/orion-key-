@@ -60,6 +60,9 @@ public class EmailServiceImpl implements EmailService {
                 return;
             }
 
+            // New guest orders use an unverified email as a lookup identifier only.
+            if (order.getAccessTokenHash() != null && order.getLookupPasswordHash() == null) return;
+
             List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
             List<CardKey> keys = cardKeyRepository.findByOrderId(orderId);
             Map<UUID, OrderItem> itemMap = items.stream()

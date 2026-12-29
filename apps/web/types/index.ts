@@ -104,29 +104,6 @@ export interface ProductDetail extends ProductCard {
 }
 
 // ============================================================
-// Cart
-// ============================================================
-
-export interface CartItem {
-  id: string
-  product_id: string
-  spec_id: string | null
-  product_title: string
-  spec_name: string | null
-  cover_url?: string
-  currency?: string
-  unit_price: number
-  quantity: number
-  subtotal: number
-  stock_available?: number
-}
-
-export interface Cart {
-  items: CartItem[]
-  total_amount: number
-}
-
-// ============================================================
 // Order
 // ============================================================
 
@@ -290,19 +267,10 @@ export interface SiteConfigKV {
 // ============================================================
 
 export interface CreateOrderRequest {
-  lookup_password: string
+  email: string
   product_id: string
   spec_id: string | null
   quantity: number
-  email: string
-  payment_method: string
-  idempotency_key: string
-  device?: string
-}
-
-export interface CreateCartOrderRequest {
-  lookup_password: string
-  email: string
   payment_method: string
   idempotency_key: string
   device?: string

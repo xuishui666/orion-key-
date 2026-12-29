@@ -2,8 +2,6 @@ import type {
   ProductCard,
   ProductDetail,
   Category,
-  CartItem,
-  Cart,
   OrderBrief,
   OrderDetail,
   DeliverResult,
@@ -240,40 +238,6 @@ const mockProductDetails: Record<string, ProductDetail> = {
     wholesale_enabled: false,
     wholesale_rules: [],
   },
-}
-
-// ============================================================
-// Cart
-// ============================================================
-
-export const mockCartItems: CartItem[] = [
-  {
-    id: uuid(201),
-    product_id: uuid(11),
-    spec_id: uuid(101),
-    product_title: "Steam 50元钱包充值卡",
-    spec_name: "50元面额",
-    cover_url: "/images/products/steam-50.jpg",
-    unit_price: 48.5,
-    quantity: 2,
-    subtotal: 97.0,
-  },
-  {
-    id: uuid(202),
-    product_id: uuid(16),
-    spec_id: uuid(108),
-    product_title: "ChatGPT Plus 月卡",
-    spec_name: "月卡",
-    cover_url: "/images/products/chatgpt-plus.jpg",
-    unit_price: 135.0,
-    quantity: 1,
-    subtotal: 135.0,
-  },
-]
-
-export const mockCart: Cart = {
-  items: mockCartItems,
-  total_amount: 232.0,
 }
 
 // ============================================================
@@ -550,10 +514,6 @@ export function mockProductList(params?: { category_id?: string; keyword?: strin
 
 export function mockProductDetail(id: string): ProductDetail | null {
   return mockProductDetails[id] ?? null
-}
-
-export function mockCartData(): Cart {
-  return { ...mockCart }
 }
 
 export function mockOrderList(params?: { status?: string; page?: number; page_size?: number }): PaginatedData<OrderBrief> {

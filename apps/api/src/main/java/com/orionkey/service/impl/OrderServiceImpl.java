@@ -73,6 +73,9 @@ public class OrderServiceImpl implements OrderService {
         UUID specId = req.get("spec_id") != null ? UUID.fromString((String) req.get("spec_id")) : null;
         int quantity = ((Number) req.get("quantity")).intValue();
         String email = (String) req.get("email");
+        if (!req.containsKey("lookup_password")) {
+            email = com.orionkey.service.OrderAccessService.normalizeEmail(email);
+        }
 
         // F4: 购买数量校验（读取后台配置，兜底 999）
         int maxQuantity = getMaxPurchasePerUser();
@@ -180,6 +183,9 @@ public class OrderServiceImpl implements OrderService {
         }
 
         String email = (String) req.get("email");
+        if (!req.containsKey("lookup_password")) {
+            email = com.orionkey.service.OrderAccessService.normalizeEmail(email);
+        }
         checkPendingOrderLimits(userId, clientIp, email);
         String paymentMethod = (String) req.get("payment_method");
         validatePaymentMethod(paymentMethod);

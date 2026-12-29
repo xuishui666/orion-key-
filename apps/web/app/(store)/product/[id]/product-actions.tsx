@@ -1,16 +1,15 @@
 "use client"
 
-import { useState, useMemo, useRef } from "react"
+import { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { Zap, Minus, Plus, Package, TrendingUp } from "lucide-react"
 import { toast } from "sonner"
-import { useLocale, useAuth } from "@/lib/context"
+import { useLocale } from "@/lib/context"
 import { orderApi, withMockFallback, getApiErrorMessage } from "@/services/api"
 import { mockCreateOrder } from "@/lib/mock-data"
 import { Turnstile, useTurnstile } from "@/components/shared/turnstile"
 import { cn, validateEmail, generateIdempotencyKey, getCurrencySymbol, detectPaymentDevice } from "@/lib/utils"
 import { PaymentSelector } from "@/components/shared/payment-selector"
-import { OrderLookupPassword } from "@/components/shared/order-lookup-password"
 import type { ProductDetail, ProductSpec, PaymentChannelItem } from "@/types"
 
 import type { ReactNode } from "react"
@@ -22,10 +21,8 @@ interface ProductActionsProps {
 }
 
 export function ProductActions({ product, channels, children }: ProductActionsProps) {
-  const { t } = useLocale()
-  const { isLoggedIn } = useAuth()
+  const { t, locale } = useLocale()
   const router = useRouter()
-  const emailInputRef = useRef<HTMLInputElement>(null)
 
   const enabledChannels = useMemo(() => channels.filter(c => c.is_enabled), [channels])
 
@@ -34,8 +31,6 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
   )
   const [quantity, setQuantity] = useState(1)
   const [email, setEmail] = useState("")
-  const [lookupPassword, setLookupPassword] = useState("")
-  const [emailError, setEmailError] = useState("")
   const [selectedPayment, setSelectedPayment] = useState(
     enabledChannels.length > 0 ? enabledChannels[0].channel_code : ""
   )
@@ -48,29 +43,9 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
   const isOutOfStock = currentStock === 0
   const deliveryType = product.delivery_type === "MANUAL" ? "manual" : "auto"
 
-  const handleEmailChange = (value: string) => {
-    setEmail(value)
-    if (value && !validateEmail(value)) {
-      setEmailError(t("product.emailInvalid"))
-    } else {
-      setEmailError("")
-    }
-  }
-
   const handleBuyNow = async () => {
-    if (lookupPassword.length < 8 || new TextEncoder().encode(lookupPassword).length > 72) {
-      toast.error("请设置至少 8 位查询密码（最多 72 字节）")
-      return
-    }
-    if (!email.trim()) {
-      toast.error(t("product.emailRequired"))
-      emailInputRef.current?.focus()
-      emailInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-      return
-    }
-    if (!validateEmail(email)) {
+    if (!validateEmail(email.trim())) {
       toast.error(t("product.emailInvalid"))
-      emailInputRef.current?.focus()
       return
     }
     if (!selectedPayment) {
@@ -95,13 +70,12 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
           product_id: product.id,
           spec_id: selectedSpec?.id ?? null,
           quantity,
-          email,
-          lookup_password: lookupPassword,
+          email: email.trim(),
           payment_method: selectedPayment,
           idempotency_key: generateIdempotencyKey(),
           device,
         }, turnstileToken),
-        () => mockCreateOrder(email, selectedPayment)
+        () => mockCreateOrder(email.trim(), selectedPayment)
       )
       toast.success(t("checkout.processingOrder"))
       router.push(`/pay/${result.payment.order_id}?method=${encodeURIComponent(selectedPayment)}`)
@@ -251,33 +225,15 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
           </div>
         </div>
 
-        {/* Email input */}
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-foreground">
-            {t("product.email")}
-          </label>
-          <input
-            ref={emailInputRef}
-            type="email"
-            placeholder={t("product.emailPlaceholder")}
-            value={email}
-            onChange={(e) => handleEmailChange(e.target.value)}
-            className={cn(
-              "h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring",
-              emailError ? "border-destructive" : "border-input"
-            )}
-          />
-          <div className="mt-1.5">
-            <p className="text-xs text-muted-foreground">
-              {t("product.emailFullHint")}
-            </p>
-            {emailError && (
-              <p className="mt-1 text-xs text-destructive">{emailError}</p>
-            )}
-          </div>
+        <div className="space-y-1.5">
+          <label htmlFor="order-email" className="block text-sm font-medium">{t("product.email")}</label>
+          <input id="order-email" type="email" autoComplete="email" required maxLength={254}
+            placeholder={t("product.emailPlaceholder")} value={email} onChange={event => setEmail(event.target.value)}
+            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" />
+          <p className="text-xs text-muted-foreground">
+            {locale === "zh" ? "请记住填写的邮箱，并在支付页复制完整订单号，换设备查单时需要两者。" : "Save this email and the full order number to look up your order on another device."}
+          </p>
         </div>
-
-        <OrderLookupPassword value={lookupPassword} onChange={setLookupPassword} />
 
         {/* Payment method */}
         <div>

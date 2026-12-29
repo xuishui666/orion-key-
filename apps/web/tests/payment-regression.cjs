@@ -34,10 +34,13 @@ async function main() {
   assert.equal(await fingerprint.getDeviceId(), deviceId)
   const calls = []
   const api = load("services/api.ts", {
+    crypto: require("node:crypto").webcrypto,
+    TextEncoder,
+    btoa,
     fetch: async (url, options) => {
       calls.push({ url, options })
       await Promise.resolve()
-      return { ok: true, headers: { get: () => null }, json: async () => ({ code: 0, data: {} }) }
+      return { ok: true, headers: { get: () => null }, json: async () => ({ code: 0, data: { payment: { order_id: "test" } } }) }
     }
   }, { "@/lib/utils": utils })
   await Promise.all([

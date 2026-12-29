@@ -3,7 +3,6 @@ export type Locale = "zh" | "en"
 const zh = {
   // Nav
   "nav.home": "首页",
-  "nav.cart": "购物车",
   "nav.orders": "订单查询",
   "nav.login": "登录",
   "nav.register": "注册",
@@ -44,7 +43,6 @@ const zh = {
   // Product Detail
   "product.buyNow": "立即购买",
   "home.viewProductDetails": "点击查看详情",
-  "product.addToCart": "加入购物车",
   "product.selectSpec": "选择规格",
   "product.quantity": "数量",
   "product.unitPrice": "单价",
@@ -73,35 +71,13 @@ const zh = {
   "product.notFound": "商品未找到",
 
   // Cart
-  "cart.title": "购物车",
-  "cart.empty": "购物车是空的",
-  "cart.goShopping": "去逛逛",
-  "cart.selectAll": "全选",
-  "cart.selected": "已选",
-  "cart.items": "件",
-  "cart.total": "合计",
-  "cart.checkout": "去支付",
-  "cart.remove": "删除",
-  "cart.clear": "清空",
-  "cart.tierPrice": "阶梯价",
-  "cart.bulkDiscount": "批量优惠",
-  "cart.pieces": "件",
 
   // Checkout
-  "checkout.title": "订单确认",
-  "checkout.summary": "订单摘要",
-  "checkout.itemCount": "商品数量",
-  "checkout.totalAmount": "订单金额",
-  "checkout.deliveryEmail": "收货邮箱",
-  "checkout.paymentMethod": "支付方式",
-  "checkout.confirmOrder": "确认订单",
   "checkout.processingOrder": "订单已创建，正在跳转支付...",
-  "checkout.securePayment": "安全支付",
-  "checkout.securePaymentDesc": "您的支付信息将通过加密传输，我们承诺保护您的隐私安全",
 
   // Order
   "order.query": "订单查询",
-  "order.queryDesc": "输入订单号或邮箱查询订单",
+  "order.queryDesc": "换设备请填写下单邮箱和完整订单号。原浏览器可直接用订单号查询。",
   "order.queryPlaceholder": "请输入订单号 / 邮箱",
   "order.orderNo": "订单号",
   "order.email": "邮箱",
@@ -607,7 +583,6 @@ const zh = {
 const en: Record<keyof typeof zh, string> = {
   // Nav
   "nav.home": "Home",
-  "nav.cart": "Cart",
   "nav.orders": "Order Query",
   "nav.login": "Login",
   "nav.register": "Register",
@@ -648,7 +623,6 @@ const en: Record<keyof typeof zh, string> = {
   // Product Detail
   "product.buyNow": "Buy Now",
   "home.viewProductDetails": "View details",
-  "product.addToCart": "Add to Cart",
   "product.selectSpec": "Select Spec",
   "product.quantity": "Quantity",
   "product.unitPrice": "Unit Price",
@@ -677,35 +651,13 @@ const en: Record<keyof typeof zh, string> = {
   "product.notFound": "Product not found",
 
   // Cart
-  "cart.title": "Shopping Cart",
-  "cart.empty": "Your cart is empty",
-  "cart.goShopping": "Go Shopping",
-  "cart.selectAll": "Select All",
-  "cart.selected": "Selected",
-  "cart.items": "items",
-  "cart.total": "Total",
-  "cart.checkout": "Proceed to Pay",
-  "cart.remove": "Remove",
-  "cart.clear": "Clear",
-  "cart.tierPrice": "Tier Price",
-  "cart.bulkDiscount": "Bulk Discount",
-  "cart.pieces": "pcs",
 
   // Checkout
-  "checkout.title": "Order Confirmation",
-  "checkout.summary": "Order Summary",
-  "checkout.itemCount": "Item Count",
-  "checkout.totalAmount": "Total Amount",
-  "checkout.deliveryEmail": "Delivery Email",
-  "checkout.paymentMethod": "Payment Method",
-  "checkout.confirmOrder": "Confirm Order",
   "checkout.processingOrder": "Order created, redirecting to payment...",
-  "checkout.securePayment": "Secure Payment",
-  "checkout.securePaymentDesc": "Your payment is encrypted and secure. We are committed to protecting your privacy",
 
   // Order
   "order.query": "Order Query",
-  "order.queryDesc": "Enter order number or email to query",
+  "order.queryDesc": "Use your email and full order number. In the original browser, just enter the order number.",
   "order.queryPlaceholder": "Enter Order No. / Email",
   "order.orderNo": "Order No.",
   "order.email": "Email",

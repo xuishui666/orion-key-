@@ -37,10 +37,13 @@ function formatTxidReason(reason: string, t: (key: TranslationKey) => string): s
 }
 
 export default function OrderQueryPage() {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
+  const zh = locale === "zh"
   const { config } = useSiteConfig()
   const searchParams = useSearchParams()
   const [queryValue, setQueryValue] = useState("")
+  const [legacy, setLegacy] = useState(false)
+  const [email, setEmail] = useState("")
   const [lookupPassword, setLookupPassword] = useState("")
   const [queryError, setQueryError] = useState("")
   const [orders, setOrders] = useState<OrderBrief[]>([])
@@ -70,7 +73,12 @@ export default function OrderQueryPage() {
     setRecentQueries(recent)
 
     // Auto-query from URL params
-    const orderIdParam = searchParams.get("orderId")
+    let orderIdParam = searchParams.get("orderId")
+    if (!orderIdParam) {
+      try {
+        orderIdParam = localStorage.getItem("lastCreatedOrderId")
+      } catch { /* Storage may be disabled. */ }
+    }
     if (orderIdParam) {
       setQueryValue(orderIdParam)
       doSearch(orderIdParam, recent)
@@ -93,12 +101,9 @@ export default function OrderQueryPage() {
     setDeliverResults([])
 
     try {
-      // Determine if input is email or order ID
-      const isEmail = trimmed.includes("@")
-      const queryParams = isEmail
+      const queryParams = legacy && trimmed.includes("@")
         ? { emails: [trimmed], lookup_password: lookupPassword }
-        : { order_ids: [trimmed], lookup_password: lookupPassword }
-
+        : { order_ids: [trimmed], email: legacy ? undefined : email.trim(), lookup_password: legacy ? lookupPassword : undefined }
       const found = await withMockFallback(
         () => orderApi.query(queryParams),
         () => mockQueryOrders(queryParams)
@@ -144,7 +149,7 @@ export default function OrderQueryPage() {
       setSearched(true)
       setIsSearching(false)
     }
-  }, [lookupPassword, t])
+  }, [lookupPassword, legacy, email, t])
 
   const handleSearch = useCallback((value?: string) => {
     doSearch(value || queryValue)
@@ -170,6 +175,10 @@ export default function OrderQueryPage() {
 
   const quickQuery = (value: string) => {
     setQueryValue(value)
+    if (value.includes("@")) {
+      setLegacy(true)
+      return
+    }
     doSearch(value)
   }
 
@@ -230,7 +239,7 @@ export default function OrderQueryPage() {
       if (result.result === "AUTO_APPROVED") {
         toast.success(t("order.usdt.autoApproved"))
         // Re-query to refresh order status
-        doSearch(queryValue)
+        doSearch(orderId)
       }
     } catch (err) {
       toast.error(getApiErrorMessage(err, t))
@@ -249,16 +258,33 @@ export default function OrderQueryPage() {
 
       {/* Search Form */}
       <div className="rounded-lg border border-border bg-card p-4">
-        <label htmlFor="lookup-password" className="mb-1.5 block text-sm font-medium">查询密码</label>
-        <input id="lookup-password" type="password" autoComplete="current-password" aria-describedby="lookup-password-hint" maxLength={72}
-          value={lookupPassword} onChange={event => setLookupPassword(event.target.value)}
-          className="mb-3 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" />
-        <p id="lookup-password-hint" className="mb-3 text-xs text-muted-foreground">请输入下单时设置的查询密码</p>
+        <button type="button" className="mb-3 text-sm text-primary" onClick={() => {
+          setLegacy(!legacy)
+          setLookupPassword("")
+          setEmail("")
+          setQueryError("")
+        }}>
+          {legacy ? (zh ? "返回邮箱和订单号查单" : "Use email and order number") : (zh ? "旧订单用原密码查询" : "Use a legacy order password")}
+        </button>
+        {!legacy && (
+          <input type="email" autoComplete="email" maxLength={254}
+            aria-label={zh ? "下单邮箱" : "Order email"}
+            placeholder={zh ? "下单时填写的邮箱（原浏览器可留空）" : "Order email (optional in original browser)"}
+            value={email} onChange={event => setEmail(event.target.value)}
+            className="mb-3 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" />
+        )}
+        {legacy && (
+          <input type="password" autoComplete="current-password" maxLength={72}
+            aria-label={zh ? "旧订单查询密码" : "Legacy order password"}
+            placeholder={zh ? "请输入旧订单的查询密码" : "Legacy order password"}
+            value={lookupPassword} onChange={event => setLookupPassword(event.target.value)}
+            className="mb-3 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" />
+        )}
         <div className="flex gap-2">
           <div className="relative flex-1">
             <input
               type="text"
-              placeholder={t("order.queryPlaceholder")}
+              placeholder={legacy ? t("order.queryPlaceholder") : (zh ? "请输入完整订单号" : "Full order number")}
               value={queryValue}
               onChange={(e) => setQueryValue(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}

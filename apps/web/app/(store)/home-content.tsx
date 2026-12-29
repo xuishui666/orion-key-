@@ -78,10 +78,7 @@ export function HomeContent({ products, categories,
           <h1 className="orion-arcade-title">
             {zh ? <>数字商品<span>即买即用</span></> : <>Digital goods<span>Ready to use</span></>}
           </h1>
-          <p className="mt-4 text-muted-foreground">
-            {zh ? "浏览商品，选择规格并下单。" : "Browse products, choose an option, and place your order."}
-          </p>
-          <div className="mt-7 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2 text-sm">
             <a href="#catalog" className="orion-arcade-action bg-primary px-4 py-2.5 font-semibold text-primary-foreground hover:bg-primary/90">
               {zh ? "浏览商品 ↓" : "Browse products ↓"}
             </a>

@@ -20,7 +20,7 @@ import {
 } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
-import { useLocale, useCart, useSiteConfig } from "@/lib/context"
+import { useLocale, useSiteConfig } from "@/lib/context"
 import { getApiErrorMessage, orderApi } from "@/services/api"
 import type { OrderStatus } from "@/types"
 import { safePaymentUrl, cn, detectPaymentDevice, isMobileDevice, safeStorageGet, safeStorageRemove, safeStorageSet } from "@/lib/utils"
@@ -36,7 +36,6 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
   const searchParams = useSearchParams()
 
   const router = useRouter()
-  const { refreshCart } = useCart()
 
   const [status, setStatus] = useState<OrderStatus>("PENDING")
   const [timeLeft, setTimeLeft] = useState(-1) // -1 = 等待服务端返回真实倒计时，避免闪屏
@@ -129,16 +128,11 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
       try {
         const result = await orderApi.getStatus(orderId)
         applyOrderStatus(result, true)
-        if (result.status !== "PENDING") {
-          if (result.status === "PAID" || result.status === "DELIVERED") {
-            refreshCart()
-          }
-        }
       } catch {
       }
     }, POLL_INTERVAL)
     return () => clearInterval(poll)
-  }, [status, orderId, refreshCart, applyOrderStatus])
+  }, [status, orderId, applyOrderStatus])
 
   // Manual refresh cooldown
   useEffect(() => {
@@ -155,11 +149,6 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
     try {
       const result = await orderApi.getStatus(orderId)
       applyOrderStatus(result, true)
-      if (result.status !== "PENDING") {
-        if (result.status === "PAID" || result.status === "DELIVERED") {
-          refreshCart()
-        }
-      }
     } catch {
       // silent
     } finally {
@@ -167,7 +156,7 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
       setRefreshCooldown(MANUAL_REFRESH_COOLDOWN)
       toast.info(t("payment.statusRefreshed"))
     }
-  }, [refreshCooldown, isRefreshing, orderId, t, refreshCart, applyOrderStatus])
+  }, [refreshCooldown, isRefreshing, orderId, t, applyOrderStatus])
 
   const handleRetryPayment = useCallback(async () => {
     if (retrying) return
@@ -474,14 +463,14 @@ export default function PaymentPage({ params }: { params: Promise<{ orderId: str
 
         {/* 订单号 */}
         <div className="flex w-full items-center justify-between border-t border-border pt-4 text-sm">
-          <span className="text-muted-foreground">{t("payment.orderNo")}</span>
-          <span className="flex items-center gap-1 font-mono text-sm text-foreground">
+          <span className="shrink-0 text-muted-foreground">{t("payment.orderNo")}</span>
+          <span className="ml-3 flex min-w-0 items-center gap-1 break-all font-mono text-sm text-foreground">
             <span
               className="cursor-pointer underline-offset-4 transition-all hover:underline hover:text-primary"
               title={orderId}
               onClick={() => copyToClipboard(orderId)}
             >
-              {orderId.length > 20 ? `${orderId.slice(0, 8)}...${orderId.slice(-8)}` : orderId}
+              {orderId}
             </span>
             <button
               type="button"

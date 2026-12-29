@@ -4,9 +4,9 @@ import { safeStorageGet, safeStorageSet, safeStorageRemove } from "@/lib/utils"
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, type ReactNode } from "react"
 import { type Locale, getDictionary, type TranslationKey } from "./i18n"
-import type { UserProfile, CartItem, SiteConfig } from "@/types"
-import { clearToken, clearSessionToken, cartApi, siteApi, currencyApi, withMockFallback } from "@/services/api"
-import { mockCartData, mockSiteConfig } from "./mock-data"
+import type { UserProfile, SiteConfig } from "@/types"
+import { clearToken, clearSessionToken, siteApi, currencyApi, withMockFallback } from "@/services/api"
+import { mockSiteConfig } from "./mock-data"
 import { initCurrencySymbols } from "./utils"
 
 // ============================================================
@@ -146,36 +146,6 @@ const AuthContext = createContext<AuthContextValue>({
 
 export function useAuth() {
   return useContext(AuthContext)
-}
-
-// ============================================================
-// Cart
-// ============================================================
-
-interface CartContextValue {
-  items: CartItem[]
-  totalAmount: number
-  itemCount: number
-  isLoading: boolean
-  addItem: (data: { product_id: string; spec_id: string | null; quantity: number }) => Promise<void>
-  updateItem: (itemId: string, quantity: number) => Promise<void>
-  removeItem: (itemId: string) => Promise<void>
-  refreshCart: () => Promise<void>
-}
-
-const CartContext = createContext<CartContextValue>({
-  items: [],
-  totalAmount: 0,
-  itemCount: 0,
-  isLoading: false,
-  addItem: async () => {},
-  updateItem: async () => {},
-  removeItem: async () => {},
-  refreshCart: async () => {},
-})
-
-export function useCart() {
-  return useContext(CartContext)
 }
 
 // ============================================================
@@ -342,79 +312,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
     setUser(null)
   }, [setUser])
 
-  // ---------- Cart ----------
-  const [cartItems, setCartItems] = useState<CartItem[]>([])
-  const [cartTotal, setCartTotal] = useState(0)
-  const [cartLoading, setCartLoading] = useState(false)
-
-  const refreshCart = useCallback(async () => {
-    setCartLoading(true)
-    try {
-      const cart = await withMockFallback(
-        () => cartApi.get(),
-        () => mockCartData()
-      )
-      setCartItems(cart.items)
-      setCartTotal(cart.total_amount)
-    } catch {
-      // silently fail — cart is not critical
-    } finally {
-      setCartLoading(false)
-    }
-  }, [])
-
-  // Fetch cart on mount (if logged in or has session token)
-  useEffect(() => {
-    const hasAuth = safeStorageGet("localStorage", "auth_token")
-    const hasSession = safeStorageGet("localStorage", "session_token")
-    if (hasAuth || hasSession) {
-      refreshCart()
-    }
-  }, [refreshCart, user])
-
-  const addItem = useCallback(async (data: { product_id: string; spec_id: string | null; quantity: number }) => {
-    await withMockFallback(
-      () => cartApi.addItem(data),
-      () => null
-    )
-    await refreshCart()
-  }, [refreshCart])
-
-  const updateItem = useCallback(async (itemId: string, quantity: number) => {
-    // Optimistic update: 立即更新本地状态，避免等待 API 往返导致页面刷新
-    const prevItems = [...cartItems]
-    const prevTotal = cartTotal
-    const optimisticItems = cartItems.map(item =>
-      item.id === itemId
-        ? { ...item, quantity, subtotal: item.unit_price * quantity }
-        : item
-    )
-    setCartItems(optimisticItems)
-    setCartTotal(optimisticItems.reduce((sum, item) => sum + item.subtotal, 0))
-
-    try {
-      await withMockFallback(
-        () => cartApi.updateItem(itemId, quantity),
-        () => null
-      )
-    } catch (err) {
-      // API 失败（如库存不足）→ 回滚到之前的状态
-      setCartItems(prevItems)
-      setCartTotal(prevTotal)
-      throw err
-    }
-  }, [cartItems, cartTotal])
-
-  const removeItem = useCallback(async (itemId: string) => {
-    await withMockFallback(
-      () => cartApi.removeItem(itemId),
-      () => null
-    )
-    await refreshCart()
-  }, [refreshCart])
-
-  const cartItemCount = useMemo(() => cartItems.reduce((sum, item) => sum + item.quantity, 0), [cartItems])
-
   // ---------- Site Config ----------
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null)
   const [siteConfigLoading, setSiteConfigLoading] = useState(true)
@@ -477,41 +374,28 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <ColorSchemeContext.Provider value={{ colorScheme, setColorScheme }}>
         <LocaleContext.Provider value={{ locale, setLocale, t }}>
           <AuthContext.Provider value={{ user, setUser, isLoggedIn, authLoaded, logout }}>
-            <CartContext.Provider
-              value={{
-                items: cartItems,
-                totalAmount: cartTotal,
-                itemCount: cartItemCount,
-                isLoading: cartLoading,
-                addItem,
-                updateItem,
-                removeItem,
-                refreshCart,
-              }}
-            >
-              <SiteConfigContext.Provider value={{ config: siteConfig, isLoading: siteConfigLoading }}>
-                <SearchContext.Provider
-                  value={{
-                    searchQuery,
-                    setSearchQuery,
-                    searchOpen,
-                    setSearchOpen,
-                    sortBy,
-                    setSortBy,
-                    filterOpen,
-                    setFilterOpen,
-                    inStockOnly,
-                    setInStockOnly,
-                    priceMin,
-                    setPriceMin,
-                    priceMax,
-                    setPriceMax,
-                  }}
-                >
-                  {children}
-                </SearchContext.Provider>
-              </SiteConfigContext.Provider>
-            </CartContext.Provider>
+            <SiteConfigContext.Provider value={{ config: siteConfig, isLoading: siteConfigLoading }}>
+              <SearchContext.Provider
+                value={{
+                  searchQuery,
+                  setSearchQuery,
+                  searchOpen,
+                  setSearchOpen,
+                  sortBy,
+                  setSortBy,
+                  filterOpen,
+                  setFilterOpen,
+                  inStockOnly,
+                  setInStockOnly,
+                  priceMin,
+                  setPriceMin,
+                  priceMax,
+                  setPriceMax,
+                }}
+              >
+                {children}
+              </SearchContext.Provider>
+            </SiteConfigContext.Provider>
           </AuthContext.Provider>
         </LocaleContext.Provider>
       </ColorSchemeContext.Provider>

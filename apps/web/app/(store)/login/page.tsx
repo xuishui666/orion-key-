@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Eye, EyeOff, LogIn } from "lucide-react"
 import { toast } from "sonner"
-import { useLocale, useAuth, useCart } from "@/lib/context"
+import { useLocale, useAuth } from "@/lib/context"
 import { setToken, authApi, withMockFallback, getApiErrorMessage } from "@/services/api"
 import { mockLogin } from "@/lib/mock-data"
 import { Turnstile, useTurnstile } from "@/components/shared/turnstile"
@@ -13,7 +13,6 @@ import { safeStorageRemove, safeStorageSet } from "@/lib/utils"
 export default function LoginPage() {
   const { t } = useLocale()
   const { setUser } = useAuth()
-  const { refreshCart } = useCart()
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get("redirect")
@@ -49,8 +48,6 @@ export default function LoginPage() {
         safeStorageRemove("localStorage", "rememberMe")
       }
 
-      // Refresh cart after login (merges session cart)
-      await refreshCart()
 
       toast.success(t("auth.loginSuccess"))
       router.push(redirectTo || "/admin/dashboard")

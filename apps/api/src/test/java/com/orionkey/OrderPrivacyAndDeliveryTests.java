@@ -67,6 +67,27 @@ class OrderPrivacyAndDeliveryTests {
     }
 
     @Test
+    void emailLookupRequiresAnExplicitMatchingOrderAndPreservesLegacyPasswords() throws Exception {
+        Order current = order(OrderStatus.PENDING, false);
+        access.initialize(current, Map.of("access_token", TOKEN));
+        orders.saveAndFlush(current);
+        String id = current.getId().toString();
+        var request = new MockHttpServletRequest();
+        assertThrows(BusinessException.class, () -> access.resolveQuery(
+                Map.of("emails", List.of(current.getEmail())), request));
+        assertThrows(BusinessException.class, () -> access.authorize(current.getId(), request));
+        request.addHeader("X-Order-Proof", proof(null, "wrong@example.com", null));
+        assertThrows(BusinessException.class, () -> access.authorize(current.getId(), request));
+        request.removeHeader("X-Order-Proof");
+        request.addHeader("X-Order-Proof", proof(null, current.getEmail(), null));
+        assertEquals(List.of(id), access.resolveQuery(Map.of("order_ids", List.of(id)), request));
+        Order legacy = order(OrderStatus.PENDING, true);
+        request.removeHeader("X-Order-Proof");
+        request.addHeader("X-Order-Proof", proof(null, legacy.getEmail(), null));
+        assertThrows(BusinessException.class, () -> access.authorize(legacy.getId(), request));
+    }
+
+    @Test
     void credentialsAreHashedAndPasswordLookupIsScoped() throws Exception {
         Order order = order(OrderStatus.PENDING, true);
         Order other = order(OrderStatus.PENDING, true);
