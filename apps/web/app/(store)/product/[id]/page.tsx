@@ -45,7 +45,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
   if (!product) notFound()
 
-  const inStock = (product.specs?.[0]?.stock_available ?? product.stock_available ?? 0) > 0
+  const defaultSpec = product.specs?.find(spec => spec.stock_available > 0) ?? product.specs?.[0]
+  const inStock = (defaultSpec?.stock_available ?? product.stock_available ?? 0) > 0
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
 
   const breadcrumbLd = {
@@ -68,7 +69,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     ...(product.cover_url ? { image: product.cover_url } : {}),
     offers: {
       "@type": "Offer",
-      price: product.base_price,
+      price: defaultSpec?.price ?? product.base_price,
       priceCurrency: product.currency || "CNY",
       availability: inStock
         ? "https://schema.org/InStock"

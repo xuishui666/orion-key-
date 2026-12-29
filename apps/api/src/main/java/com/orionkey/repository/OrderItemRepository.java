@@ -13,6 +13,8 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
 
     List<OrderItem> findByOrderId(UUID orderId);
 
+    List<OrderItem> findByOrderIdIn(List<UUID> orderIds);
+
     @Modifying
     @Query("DELETE FROM OrderItem oi WHERE oi.orderId IN :orderIds")
     int deleteByOrderIds(@Param("orderIds") List<UUID> orderIds);

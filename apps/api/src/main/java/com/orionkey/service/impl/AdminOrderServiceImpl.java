@@ -6,7 +6,7 @@ import com.orionkey.constant.OrderStatus;
 import com.orionkey.constant.OrderType;
 import com.orionkey.entity.Order;
 import com.orionkey.entity.OrderItem;
-import com.orionkey.entity.User;
+import java.util.stream.Collectors;
 import com.orionkey.exception.BusinessException;
 import com.orionkey.repository.OrderItemRepository;
 import com.orionkey.repository.OrderRepository;
@@ -50,7 +50,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             orderPage = orderRepository.findAdminOrders(os, ot, paymentMethod, isRiskFlagged, pageable);
         }
 
-        var list = orderPage.getContent().stream().map(this::toAdminOrder).toList();
+        var list = toAdminOrders(orderPage.getContent());
         return PageResult.of(orderPage, list);
     }
 
@@ -59,7 +59,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         Order order = orderRepository.findById(id)
                 .filter(o -> o.getIsDeleted() == 0)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND, "订单不存在"));
-        return toAdminOrder(order);
+        return toAdminOrders(List.of(order)).getFirst();
     }
 
     @Override
@@ -80,7 +80,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     @Transactional
     public void deleteOrder(UUID id) {
         if (orderRepository.softDeleteByIds(List.of(id)) == 0) {
-            throw new BusinessException(ErrorCode.ORDER_NOT_FOUND, "订单不存在");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "订单不存在或已付款待发货");
         }
     }
 
@@ -131,7 +131,21 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         }).toList();
     }
 
-    private Map<String, Object> toAdminOrder(Order o) {
+    private List<Map<String, Object>> toAdminOrders(List<Order> orders) {
+        if (orders.isEmpty()) return List.of();
+        var ids = orders.stream().map(Order::getId).toList();
+        var items = orderItemRepository.findByOrderIdIn(ids).stream()
+                .collect(Collectors.groupingBy(OrderItem::getOrderId));
+        var userIds = orders.stream().map(Order::getUserId).filter(Objects::nonNull).distinct().toList();
+        Map<UUID, String> names = new HashMap<>();
+        if (!userIds.isEmpty()) {
+            userRepository.findByIdIn(userIds).forEach(user -> names.put(user.getId(), user.getUsername()));
+        }
+        return orders.stream().map(order -> toAdminOrder(order,
+                items.getOrDefault(order.getId(), List.of()), names.get(order.getUserId()))).toList();
+    }
+
+    private Map<String, Object> toAdminOrder(Order o, List<OrderItem> items, String username) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", o.getId());
         map.put("total_amount", o.getTotalAmount());
@@ -147,11 +161,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         map.put("user_id", o.getUserId());
         map.put("is_risk_flagged", o.isRiskFlagged());
 
-        if (o.getUserId() != null) {
-            userRepository.findById(o.getUserId()).ifPresent(u -> map.put("username", u.getUsername()));
-        }
-
-        List<OrderItem> items = orderItemRepository.findByOrderId(o.getId());
+        if (username != null) map.put("username", username);
         map.put("items", items.stream().map(i -> {
             Map<String, Object> im = new LinkedHashMap<>();
             im.put("id", i.getId());

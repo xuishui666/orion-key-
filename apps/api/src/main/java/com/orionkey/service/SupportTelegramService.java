@@ -220,6 +220,18 @@ public class SupportTelegramService {
         return data;
     }
 
+    public boolean notifyDeliveryFailure(String text) {
+        if (botToken.isBlank() || chatId.isBlank()) return false;
+        try {
+            JsonNode response = restTemplate.postForObject(api("sendMessage"),
+                    Map.of("chat_id", chatId, "text", text), JsonNode.class);
+            return response != null && response.path("ok").asBoolean();
+        } catch (Exception e) {
+            log.warn("Telegram delivery alert failed: {}", e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     private void explainReply(JsonNode message, String reason) {
         try {
             restTemplate.postForObject(api("sendMessage"), Map.of(

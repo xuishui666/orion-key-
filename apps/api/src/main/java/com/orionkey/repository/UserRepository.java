@@ -10,6 +10,13 @@ import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
 
+    interface Username {
+        UUID getId();
+        String getUsername();
+    }
+
+    java.util.List<Username> findByIdIn(java.util.List<UUID> ids);
+
     Optional<User> findByUsername(String username);
 
     Optional<User> findByEmail(String email);

@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -64,23 +65,27 @@ public class AdminTxidReviewController {
     }
 
     @LogOperation(action = "txid.approve", targetType = "TXID_REVIEW", targetId = "#id", detail = "'通过TXID审核'")
+    @Transactional
     @PostMapping("/{id}/approve")
     public ApiResponse<Void> approveTxidReview(@PathVariable UUID id) {
-        UnmatchedTransaction ut = unmatchedTransactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "审核记录不存在"));
-
-        if (!"PENDING_REVIEW".equals(ut.getStatus())) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "该记录状态不允许审核");
+        UnmatchedTransaction ut = pendingReview(id);
+        if (ut.getOrderId() == null) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "审核记录未关联订单");
+        }
+        Order order = orderRepository.findByIdForUpdate(ut.getOrderId())
+                .filter(o -> o.getIsDeleted() == 0)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "关联订单不存在"));
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.EXPIRED) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "订单状态已变化，请刷新后核对");
+        }
+        if (orderRepository.findByUsdtTxId(ut.getTxid()).filter(o -> !o.getId().equals(order.getId())).isPresent()) {
+            throw new BusinessException(ErrorCode.TXID_ALREADY_USED, "该 TXID 已被其他订单使用");
         }
 
-        // TXID 唯一性前置检查：必须在任何写操作之前，防止检查失败时状态不一致
-        if (ut.getOrderId() != null) {
-            Optional<Order> txidExisting = orderRepository.findByUsdtTxId(ut.getTxid());
-            if (txidExisting.isPresent() && !txidExisting.get().getId().equals(ut.getOrderId())) {
-                throw new BusinessException(ErrorCode.TXID_ALREADY_USED,
-                        "该 TXID 已被订单 " + txidExisting.get().getId() + " 使用，无法审批");
-            }
-        }
+        order.setStatus(OrderStatus.PAID);
+        order.setPaidAt(LocalDateTime.now());
+        order.setUsdtTxId(ut.getTxid());
+        orderRepository.save(order);
 
         // 更新审核记录
         ut.setStatus("APPROVED");
@@ -89,32 +94,15 @@ public class AdminTxidReviewController {
         ut.setReviewedAt(LocalDateTime.now());
         unmatchedTransactionRepository.save(ut);
 
-        // 更新关联订单状态为 PAID
-        if (ut.getOrderId() != null) {
-            Order order = orderRepository.findById(ut.getOrderId()).orElse(null);
-            if (order != null && (order.getStatus() == OrderStatus.PENDING || order.getStatus() == OrderStatus.EXPIRED)) {
-                order.setStatus(OrderStatus.PAID);
-                order.setPaidAt(LocalDateTime.now());
-                order.setUsdtTxId(ut.getTxid());
-                orderRepository.save(order);
-                log.info("TXID review approved: order {} marked as PAID", ut.getOrderId());
-            }
-        }
-
         return ApiResponse.success();
     }
 
     @LogOperation(action = "txid.reject", targetType = "TXID_REVIEW", targetId = "#id", detail = "'拒绝TXID审核'")
+    @Transactional
     @PostMapping("/{id}/reject")
     public ApiResponse<Void> rejectTxidReview(@PathVariable UUID id,
                                                @RequestBody Map<String, String> request) {
-        UnmatchedTransaction ut = unmatchedTransactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "审核记录不存在"));
-
-        if (!"PENDING_REVIEW".equals(ut.getStatus())) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "该记录状态不允许审核");
-        }
-
+        UnmatchedTransaction ut = pendingReview(id);
         String reason = request.getOrDefault("reason", "人工审核拒绝");
         ut.setStatus("REJECTED");
         ut.setVerifyReason(reason);
@@ -124,5 +112,16 @@ public class AdminTxidReviewController {
 
         log.info("TXID review rejected: id={}, reason={}", id, reason);
         return ApiResponse.success();
+    }
+
+    private UnmatchedTransaction pendingReview(UUID id) {
+        UnmatchedTransaction ut = unmatchedTransactionRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "审核记录不存在"));
+
+        if (!"PENDING_REVIEW".equals(ut.getStatus())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "该记录状态不允许审核");
+        }
+
+        return ut;
     }
 }

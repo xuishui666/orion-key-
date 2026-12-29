@@ -15,13 +15,17 @@ import java.util.UUID;
 public interface CardKeyRepository extends JpaRepository<CardKey, UUID> {
 
     @Query(value = "SELECT * FROM card_keys WHERE product_id = :productId " +
-            "AND ((:specId IS NULL AND spec_id IS NULL) OR spec_id = CAST(:specId AS uuid)) " +
+            "AND ((CAST(:specId AS uuid) IS NULL AND spec_id IS NULL) OR spec_id = CAST(:specId AS uuid)) " +
             "AND is_deleted = 0 " +
             "AND status = 'AVAILABLE' ORDER BY created_at ASC LIMIT :count " +
             "FOR UPDATE SKIP LOCKED", nativeQuery = true)
     List<CardKey> findAndLockAvailable(@Param("productId") UUID productId,
                                        @Param("specId") UUID specId,
                                        @Param("count") int count);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM CardKey c WHERE c.id = :id AND c.isDeleted = 0")
+    java.util.Optional<CardKey> findByIdForUpdate(@Param("id") UUID id);
 
     long countByProductIdAndStatusAndIsDeleted(UUID productId, CardKeyStatus status, int isDeleted);
 

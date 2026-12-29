@@ -12,7 +12,7 @@ import { mockQueryOrders, mockDeliver } from "@/lib/mock-data"
 import { OrderStatusBadge } from "@/components/shared/order-status-badge"
 import { PaymentIcon, getPaymentLabel } from "@/components/shared/payment-icon"
 import type { OrderBrief, DeliverResult, TxidVerifyResult } from "@/types"
-import { cn, stripInvisible } from "@/lib/utils"
+import { cn, stripInvisible, safeStorageGet, safeStorageSet } from "@/lib/utils"
 import { Modal } from "@/components/ui/modal"
 
 interface RecentQuery {
@@ -67,8 +67,11 @@ export default function OrderQueryPage() {
 
     let recent: RecentQuery[] = []
     try {
-      const saved = localStorage.getItem("recentOrderQueries")
-      if (saved) recent = JSON.parse(saved)
+      const saved = safeStorageGet("localStorage", "recentOrderQueries")
+      const parsed: unknown = saved ? JSON.parse(saved) : []
+      if (Array.isArray(parsed)) {
+        recent = parsed.filter(item => typeof item?.value === "string" && Number.isFinite(item.timestamp)).slice(0, 5)
+      }
     } catch { /* empty */ }
     setRecentQueries(recent)
 
@@ -76,7 +79,7 @@ export default function OrderQueryPage() {
     let orderIdParam = searchParams.get("orderId")
     if (!orderIdParam) {
       try {
-        orderIdParam = localStorage.getItem("lastCreatedOrderId")
+        orderIdParam = safeStorageGet("localStorage", "lastCreatedOrderId")
       } catch { /* Storage may be disabled. */ }
     }
     if (orderIdParam) {
@@ -138,7 +141,7 @@ export default function OrderQueryPage() {
           const base = currentRecent ?? prev
           const entry: RecentQuery = { value: trimmed, timestamp: Date.now() }
           const updated = [entry, ...base.filter(q => q.value !== trimmed)].slice(0, 5)
-          localStorage.setItem("recentOrderQueries", JSON.stringify(updated))
+          safeStorageSet("localStorage", "recentOrderQueries", JSON.stringify(updated))
           return updated
         })
       }
@@ -158,7 +161,7 @@ export default function OrderQueryPage() {
   const confirmRemoveQuery = (value: string) => {
     setRecentQueries(prev => {
       const updated = prev.filter(q => q.value !== value)
-      localStorage.setItem("recentOrderQueries", JSON.stringify(updated))
+      safeStorageSet("localStorage", "recentOrderQueries", JSON.stringify(updated))
       return updated
     })
     setDeleteConfirm(null)

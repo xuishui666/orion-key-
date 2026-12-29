@@ -24,7 +24,7 @@ services:
         max-size: 5m
         max-file: "2"
   api:
-    image: ghcr.io/xuishui666/orion-key-api:d16092a
+    image: ghcr.io/xuishui666/orion-key-api:9ea2150
     ports: ["127.0.0.1:18083:8083"]
     environment:
       TZ: Asia/Shanghai
@@ -55,9 +55,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8083
+          printf 'GET /api/site/config HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          read -r proto code rest <&3
+          [[ "$$code" == 200 ]]
+      start_period: 150s
+      interval: 30s
+      timeout: 5s
+      retries: 3
     logging: *logging
   web:
-    image: ghcr.io/xuishui666/orion-key-web:d16092a
+    image: ghcr.io/xuishui666/orion-key-web:9ea2150
     ports: ["127.0.0.1:13000:3000"]
     environment:
       TZ: Asia/Shanghai
@@ -67,7 +81,15 @@ services:
     memswap_limit: 128m
     cpus: 0.20
     restart: unless-stopped
-    depends_on: [api]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/favicon.ico"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3
     logging: *logging
 volumes:
   db_data:

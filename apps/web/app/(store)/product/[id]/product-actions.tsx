@@ -27,7 +27,7 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
   const enabledChannels = useMemo(() => channels.filter(c => c.is_enabled), [channels])
 
   const [selectedSpec, setSelectedSpec] = useState<ProductSpec | null>(
-    product.specs?.[0] || null
+    product.specs?.find(spec => spec.stock_available > 0) ?? product.specs?.[0] ?? null
   )
   const [quantity, setQuantity] = useState(1)
   const [email, setEmail] = useState("")
@@ -44,7 +44,9 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
   const deliveryType = product.delivery_type === "MANUAL" ? "manual" : "auto"
 
   const handleBuyNow = async () => {
+    if (submitting) return
     if (!validateEmail(email.trim())) {
+      document.getElementById("order-email")?.focus()
       toast.error(t("product.emailInvalid"))
       return
     }
@@ -52,7 +54,7 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
       toast.error(t("product.paymentMethod"))
       return
     }
-    if (product.specs.length > 0 && !selectedSpec) return
+    if (product.specs?.length > 0 && !selectedSpec) return
     if (isOutOfStock) {
       toast.error(t("product.outOfStock"))
       return
@@ -190,7 +192,7 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
       {children}
 
       {/* Action area */}
-      <div className="rounded-lg border border-border p-4 space-y-4">
+      <div className="rounded-lg border border-border p-4 space-y-4 max-sm:mb-[calc(5rem+env(safe-area-inset-bottom))]">
         {/* Quantity */}
         <div>
           <label className="mb-2 block text-sm font-medium text-foreground">
@@ -211,7 +213,7 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
               value={quantity}
               onChange={(e) => {
                 const v = parseInt(e.target.value) || 1
-                setQuantity(Math.min(v, currentStock || 1))
+                setQuantity(Math.max(1, Math.min(v, currentStock || 1)))
               }}
               className="h-9 w-16 border-x border-border bg-background text-center text-sm text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
@@ -229,7 +231,7 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
           <label htmlFor="order-email" className="block text-sm font-medium">{t("product.email")}</label>
           <input id="order-email" type="email" autoComplete="email" required maxLength={254}
             placeholder={t("product.emailPlaceholder")} value={email} onChange={event => setEmail(event.target.value)}
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" />
+            className="h-11 w-full scroll-mt-24 rounded-lg border border-input bg-background px-3 text-base sm:text-sm" />
           <p className="text-xs text-muted-foreground">
             {locale === "zh" ? "请记住填写的邮箱，并在支付页复制完整订单号，换设备查单时需要两者。" : "Save this email and the full order number to look up your order on another device."}
           </p>
@@ -248,7 +250,7 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
         </div>
 
         {/* Total */}
-        <div className="flex items-baseline justify-between border-t border-border pt-4">
+        <div className="hidden items-baseline justify-between border-t border-border pt-4 sm:flex">
           <span className="text-sm text-muted-foreground">{t("product.totalPrice")}</span>
           <div className="flex items-baseline gap-0.5">
             <span className="text-lg font-bold text-primary">{getCurrencySymbol(product.currency)}</span>
@@ -260,12 +262,18 @@ export function ProductActions({ product, channels, children }: ProductActionsPr
 
         <Turnstile onSuccess={setTurnstileToken} onError={handleTurnstileReset} className="mb-3" />
 
-        {/* Action Buttons */}
-        <div className="flex gap-3">
+        {/* One purchase action for both layouts, including the mobile safe area. */}
+        <div className="flex items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-40 max-sm:border-t max-sm:border-primary/30 max-sm:bg-background/95 max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-sm:backdrop-blur">
+          <div className="min-w-0 flex-1 sm:hidden" aria-live="polite">
+            <div className="text-xs text-muted-foreground">{t("product.totalPrice")} · ×{quantity}</div>
+            <div className="break-all text-xl font-bold tabular-nums text-primary">
+              {getCurrencySymbol(product.currency)}{totalPrice.toFixed(2)}
+            </div>
+          </div>
           <button
             onClick={handleBuyNow}
             disabled={submitting || isOutOfStock || !turnstileReady}
-            className="scheme-glow inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
+            className="scheme-glow inline-flex h-11 flex-1 max-sm:min-w-32 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
           >
             {submitting ? (
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />

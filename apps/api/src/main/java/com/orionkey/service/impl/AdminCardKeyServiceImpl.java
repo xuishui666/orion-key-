@@ -165,7 +165,7 @@ public class AdminCardKeyServiceImpl implements AdminCardKeyService {
     @Override
     @Transactional
     public void invalidateCardKey(UUID id) {
-        CardKey key = cardKeyRepository.findById(id)
+        CardKey key = cardKeyRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "卡密不存在"));
         if (key.getStatus() == CardKeyStatus.SOLD) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "已售出的卡密不可作废");
@@ -205,7 +205,7 @@ public class AdminCardKeyServiceImpl implements AdminCardKeyService {
             itemMap.put(item.getId(), item);
         }
 
-        return keys.stream().map(k -> {
+        return keys.stream().filter(k -> k.getStatus() == CardKeyStatus.SOLD).map(k -> {
             Map<String, Object> map = new LinkedHashMap<>();
             map.put("card_key_id", k.getId());
             map.put("content", k.getContent());

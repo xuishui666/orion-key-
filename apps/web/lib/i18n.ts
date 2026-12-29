@@ -272,6 +272,7 @@ const zh = {
 
   // Admin
   "admin.dashboard": "仪表盘",
+  "admin.pageFailed": "页面加载失败，请重试。",
   "admin.products": "商品管理",
   "admin.categories": "分类管理",
   "admin.cardKeys": "卡密管理",
@@ -442,6 +443,10 @@ const zh = {
   "admin.txidAmountDiff": "差额",
   "admin.txidSource": "来源",
   "admin.txidSourceUser": "用户提交",
+  "admin.txidPurged": "订单已清理",
+  "admin.txidUnlinked": "未关联订单",
+  "admin.txidArchive": "历史留存",
+  "admin.txidDetected": "系统检测",
   "admin.txidSourceSystem": "回调异常",
   "admin.txidStatus": "状态",
   "admin.txidSubmittedAt": "提交时间",
@@ -852,6 +857,7 @@ const en: Record<keyof typeof zh, string> = {
 
   // Admin
   "admin.dashboard": "Dashboard",
+  "admin.pageFailed": "Could not load this page. Please try again.",
   "admin.products": "Products",
   "admin.categories": "Categories",
   "admin.cardKeys": "Card Keys",
@@ -1022,6 +1028,10 @@ const en: Record<keyof typeof zh, string> = {
   "admin.txidAmountDiff": "Diff",
   "admin.txidSource": "Source",
   "admin.txidSourceUser": "User Submit",
+  "admin.txidPurged": "Order purged",
+  "admin.txidUnlinked": "No linked order",
+  "admin.txidArchive": "Archived TXID",
+  "admin.txidDetected": "System detection",
   "admin.txidSourceSystem": "Callback Error",
   "admin.txidStatus": "Status",
   "admin.txidSubmittedAt": "Submitted",

@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { adminPaymentApi, withMockFallback } from "@/services/api"
 import { mockPaymentChannels } from "@/lib/mock-data"
 import { Modal } from "@/components/ui/modal"
-import type { PaymentChannelItem, PaymentChannelConfig, ProviderType } from "@/types"
+import type { PaymentChannelItem, ProviderType } from "@/types"
 
 // ============================================================
 // Provider & Channel definitions

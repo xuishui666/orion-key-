@@ -39,3 +39,7 @@ upload:
 logging:
   level:
     com.orionkey: DEBUG
+
+delivery:
+  worker:
+    enabled: false

@@ -124,48 +124,34 @@ public class DeliverServiceImpl implements DeliverService {
             }
             case PAID -> {
                 List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
-                // F17: 发货前校验所有订单项数量，异常时立即标记 EXPIRED，防止前端反复重试
-                for (OrderItem item : items) {
-                    if (item.getQuantity() <= 0) {
-                        log.error("Order {} contains item with invalid quantity={}, marking EXPIRED to block retries",
-                                orderId, item.getQuantity());
-                        order.setStatus(OrderStatus.EXPIRED);
-                        orderRepository.save(order);
-                        result.put("status", "EXPIRED");
-                        result.put("groups", List.of());
-                        return result;
-                    }
+                if (items.isEmpty() || items.stream().anyMatch(item -> item.getQuantity() <= 0)) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "已付款订单明细异常，需要人工核对");
                 }
-                // Let stock failures escape so Spring rolls back every allocation in this transaction.
-                    for (OrderItem item : items) {
-                        List<CardKey> keys = cardKeyRepository.findAndLockAvailable(
-                                item.getProductId(), item.getSpecId(), item.getQuantity());
-                        if (keys.size() < item.getQuantity()) {
-                            throw new BusinessException(ErrorCode.ORDER_OUT_OF_STOCK, "缺货补货中，请联系客服");
-                        }
-                        for (CardKey key : keys) {
-                            key.setStatus(CardKeyStatus.SOLD);
-                            key.setOrderId(orderId);
-                            key.setOrderItemId(item.getId());
-                            key.setSoldAt(LocalDateTime.now());
-                            cardKeyRepository.save(key);
-                        }
+                for (OrderItem item : items) {
+                    List<CardKey> keys = cardKeyRepository.findAndLockAvailable(
+                            item.getProductId(), item.getSpecId(), item.getQuantity());
+                    if (keys.size() != item.getQuantity()) {
+                        throw new BusinessException(ErrorCode.ORDER_OUT_OF_STOCK, "库存异常，请联系客服");
                     }
-
-                    order.setStatus(OrderStatus.DELIVERED);
-                    order.setDeliveredAt(LocalDateTime.now());
-                    orderRepository.save(order);
-
-                    // Send delivery email after transaction commits (async, non-blocking)
-                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                        @Override
-                        public void afterCommit() {
-                            emailService.sendDeliveryEmail(orderId);
-                        }
-                    });
-
-                    result.put("status", "DELIVERED");
-                    result.put("groups", buildCardKeyGroups(orderId));
+                    for (CardKey key : keys) {
+                        key.setStatus(CardKeyStatus.SOLD);
+                        key.setOrderId(orderId);
+                        key.setOrderItemId(item.getId());
+                        key.setSoldAt(LocalDateTime.now());
+                    }
+                    cardKeyRepository.flush();
+                }
+                order.setStatus(OrderStatus.DELIVERED);
+                order.setDeliveredAt(LocalDateTime.now());
+                orderRepository.save(order);
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        emailService.sendDeliveryEmail(orderId);
+                    }
+                });
+                result.put("status", "DELIVERED");
+                result.put("groups", buildCardKeyGroups(orderId));
             }
             case PENDING -> {
                 result.put("status", "PENDING");

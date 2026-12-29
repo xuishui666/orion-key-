@@ -411,15 +411,15 @@ export type TxidReviewStatus = 'PENDING_REVIEW' | 'AUTO_APPROVED' | 'AUTO_REJECT
 
 export interface UnmatchedTransaction {
   id: string
-  order_id: string
+  order_id?: string | null
   txid: string
   chain: string | null
   on_chain_from: string | null
   on_chain_to: string | null
-  on_chain_amount: number | null
-  expected_amount: number
-  amount_diff: number | null
-  source: 'USER_SUBMIT' | 'WEBHOOK_MISMATCH'
+  on_chain_amount?: string | number | null
+  expected_amount?: string | number | null
+  amount_diff?: string | number | null
+  source: 'USER_SUBMIT' | 'WEBHOOK_MISMATCH' | 'SYSTEM_DETECT' | 'PURGED_ORDER'
   status: TxidReviewStatus
   verify_reason: string | null
   reviewer_id: string | null

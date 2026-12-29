@@ -21,6 +21,7 @@ import static org.mockito.Mockito.*;
 @SpringBootTest
 class PaymentRegressionTests {
     @Autowired OrderService orders;
+    @Autowired DeliverService delivery;
     @Autowired OrderRepository orderRepository;
     @Autowired OrderItemRepository items;
     @Autowired ProductRepository products;
@@ -71,8 +72,13 @@ class PaymentRegressionTests {
         saved.setStatus(OrderStatus.PAID);
         saved.setPaidAt(java.time.LocalDateTime.of(2098, 1, 1, 12, 0));
         saved = orderRepository.save(saved);
-        adminOrders.deleteOrder(saved.getId());
-        assertEquals(OrderStatus.PAID, orderRepository.findById(saved.getId()).orElseThrow().getStatus());
+        assertEquals(1, keys.countByProductIdAndStatus(product.getId(), com.orionkey.constant.CardKeyStatus.AVAILABLE));
+        UUID paidId = saved.getId();
+        assertThrows(BusinessException.class, () -> adminOrders.deleteOrder(paidId));
+        assertEquals(0, adminOrders.batchDeleteOrders(java.util.List.of(paidId)));
+        delivery.deliverOrders(Map.of("order_ids", java.util.List.of(paidId.toString())));
+        adminOrders.deleteOrder(paidId);
+        assertEquals(OrderStatus.DELIVERED, orderRepository.findById(paidId).orElseThrow().getStatus());
         Map<?, ?> revenue = (Map<?, ?>) adminOrders.getRevenueStats("2098-01-01", "2098-01-01");
         assertEquals(1L, ((Number) revenue.get("order_count")).longValue());
         assertEquals(0, new BigDecimal(revenue.get("total_amount").toString()).compareTo(new BigDecimal("10.00")));
@@ -87,7 +93,12 @@ class PaymentRegressionTests {
                 assertFalse(query.contains(":end IS NULL"));
             }
         }
-        adminKeys.deleteCardKey(key.getId());
+        assertThrows(BusinessException.class, () -> adminKeys.deleteCardKey(key.getId()));
+        CardKey spare = new CardKey();
+        spare.setProductId(product.getId());
+        spare.setContent(UUID.randomUUID().toString());
+        keys.save(spare);
+        adminKeys.deleteCardKey(spare.getId());
         assertEquals(0, keys.countByProductIdAndStatus(product.getId(), com.orionkey.constant.CardKeyStatus.AVAILABLE));
     }
 

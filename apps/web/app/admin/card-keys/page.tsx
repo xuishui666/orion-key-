@@ -73,27 +73,34 @@ export default function AdminCardKeysPage() {
   const importProductRef = useRef<HTMLSelectElement>(null)
   const importContentRef = useRef<HTMLTextAreaElement>(null)
 
+  const stockRequest = useRef(0)
+  const batchRequest = useRef(0)
+
   const fetchStock = async () => {
+    const request = ++stockRequest.current
     try {
       const data = await withMockFallback(
         () => adminCardKeyApi.getStock(filterProductId ? { product_id: filterProductId } : undefined),
         () => mockCardKeyStockList(filterProductId ? { product_id: filterProductId } : undefined)
       )
-      setStockList(data)
+      if (request === stockRequest.current) setStockList(data)
     } catch {
-      setStockList([])
+      if (request === stockRequest.current) setStockList([])
     }
   }
 
   const fetchImportBatches = async () => {
+    const request = ++batchRequest.current
     try {
       const data = await withMockFallback(
         () => adminCardKeyApi.getImportBatches({ page: importPage, page_size: 20 }),
         () => mockImportBatchList({ page: importPage, page_size: 20 })
       )
+      if (request !== batchRequest.current) return
       setImportBatches(data.list)
       setImportTotal(data.pagination.total)
     } catch {
+      if (request !== batchRequest.current) return
       setImportBatches([])
     }
   }
@@ -110,7 +117,6 @@ export default function AdminCardKeysPage() {
       } catch {
         setProducts([])
       }
-      await Promise.all([fetchStock(), fetchImportBatches()])
       setLoading(false)
     }
     init()
@@ -191,11 +197,13 @@ export default function AdminCardKeysPage() {
       )
       toast.success(`导入成功：${result.success_count} 条${result.fail_count > 0 ? `，失败 ${result.fail_count} 条` : ""}`)
       setShowImportModal(false)
+      void fetchStock()
+      if (importPage === 1) void fetchImportBatches()
+      else setImportPage(1)
       setImportContent("")
       setImportProductId("")
       setImportSpecId("")
       setImportErrors({})
-      await Promise.all([fetchStock(), fetchImportBatches()])
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "导入失败")
     } finally {
@@ -487,6 +495,19 @@ export default function AdminCardKeysPage() {
           </div>
           <div className="flex items-center justify-between border-t border-border px-4 py-3">
             <span className="text-sm text-muted-foreground">{t("admin.totalRecords")} {importTotal} {t("admin.records")}</span>
+            {importTotal > 20 && (
+              <div className="flex items-center gap-2 text-sm">
+                <button type="button" className="rounded border px-2 py-1 disabled:opacity-40"
+                  disabled={importPage <= 1} onClick={() => setImportPage(page => page - 1)}>
+                  {t("admin.prevPage")}
+                </button>
+                <span>{importPage} / {Math.ceil(importTotal / 20)}</span>
+                <button type="button" className="rounded border px-2 py-1 disabled:opacity-40"
+                  disabled={importPage * 20 >= importTotal} onClick={() => setImportPage(page => page + 1)}>
+                  {t("admin.nextPage")}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

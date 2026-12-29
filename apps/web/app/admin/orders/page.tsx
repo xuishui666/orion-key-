@@ -41,6 +41,7 @@ export default function AdminOrdersPage() {
   }
 
   const [orders, setOrders] = useState<AdminOrderItem[]>([])
+  const deletable = orders.filter(order => order.status !== "PAID")
   const [selected, setSelected] = useState<string[]>([])
   const [deleting, setDeleting] = useState(false)
   const [statsRevision, setStatsRevision] = useState(0)
@@ -49,7 +50,8 @@ export default function AdminOrdersPage() {
     setDeleting(true)
     try {
       const result = await adminOrderApi.batchDelete(ids)
-      toast.success(`已删除 ${result.deleted_count} 个订单`)
+      if (result.deleted_count < ids.length) toast.warning(`已隐藏 ${result.deleted_count} 个订单，部分订单已不存在或待发货`)
+      else toast.success(`已隐藏 ${result.deleted_count} 个订单`)
       setSelected([])
       setShowDetail(null)
       await fetchOrders()
@@ -228,7 +230,7 @@ export default function AdminOrdersPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                <th className="px-3"><input type="checkbox" aria-label="选择本页订单" checked={orders.length > 0 && selected.length === orders.length} onChange={e => setSelected(e.target.checked ? orders.map(o => o.id) : [])} /></th>
+                <th className="px-3"><input type="checkbox" aria-label="选择本页订单" checked={deletable.length > 0 && deletable.every(o => selected.includes(o.id))} onChange={e => setSelected(e.target.checked ? deletable.map(o => o.id) : [])} /></th>
                 <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t("admin.orderNo")}</th>
                 <th className="px-4 py-3 text-left font-medium text-muted-foreground">商品</th>
                 <th className="px-4 py-3 text-left font-medium text-muted-foreground">数量</th>
@@ -257,7 +259,7 @@ export default function AdminOrdersPage() {
               ) : (
                 orders.map((order) => (
                   <tr key={order.id} className="border-b border-border/50 last:border-0 hover:bg-muted/20 transition-colors">
-                    <td className="px-3"><input type="checkbox" aria-label={`选择订单 ${order.id}`} checked={selected.includes(order.id)} onChange={e => setSelected(ids => e.target.checked ? [...ids, order.id] : ids.filter(id => id !== order.id))} /></td>
+                    <td className="px-3"><input type="checkbox" aria-label={`选择订单 ${order.id}`} disabled={order.status === "PAID"} checked={selected.includes(order.id)} onChange={e => setSelected(ids => e.target.checked ? [...ids, order.id] : ids.filter(id => id !== order.id))} /></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
                         <span
@@ -319,7 +321,7 @@ export default function AdminOrdersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button type="button" title="删除订单" aria-label="删除订单" disabled={deleting} onClick={() => deleteOrders([order.id])} className="rounded p-2 text-destructive"><Trash2 className="h-4 w-4" /></button>
+                        <button type="button" title={order.status === "PAID" ? "已付款待发货，不可删除" : "删除订单"} aria-label="删除订单" disabled={deleting || order.status === "PAID"} onClick={() => deleteOrders([order.id])} className="rounded p-2 text-destructive"><Trash2 className="h-4 w-4" /></button>
                         <button
                           type="button"
                           onClick={() => handleViewDetail(order)}

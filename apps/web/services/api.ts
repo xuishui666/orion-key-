@@ -3,7 +3,6 @@ import type {
   PaginatedData,
   UserProfile,
   OrderBrief,
-  OrderDetail,
   OrderStatus,
   ProductCard,
   ProductDetail,

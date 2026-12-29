@@ -1,6 +1,6 @@
 "use client"
 
-import { useLocale, useSiteConfig } from "@/lib/context"
+import { useSiteConfig } from "@/lib/context"
 
 function GithubIcon({ className }: { className?: string }) {
   return (
@@ -11,7 +11,6 @@ function GithubIcon({ className }: { className?: string }) {
 }
 
 export function StoreFooter() {
-  const { t } = useLocale()
   const { config } = useSiteConfig()
 
   return (

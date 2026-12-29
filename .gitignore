@@ -39,3 +39,6 @@ NUL
 
 # Uploads
 uploads/
+
+# Local Maven builds and test reports
+/apps/api/target/

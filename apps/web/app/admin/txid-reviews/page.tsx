@@ -60,6 +60,7 @@ export default function AdminTxidReviewsPage() {
   const { t } = useLocale()
   const [records, setRecords] = useState<UnmatchedTransaction[]>([])
   const [total, setTotal] = useState(0)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState<TxidReviewStatus | "">("")
   const [currentPage, setCurrentPage] = useState(1)
@@ -91,6 +92,24 @@ export default function AdminTxidReviewsPage() {
     }
   }
 
+  function renderOrder({ order_id, source }: UnmatchedTransaction) {
+    if (!order_id) {
+      return <span className="text-muted-foreground">{t(source === "PURGED_ORDER" ? "admin.txidPurged" : "admin.txidUnlinked")}</span>
+    }
+    return (
+      <button type="button" title={order_id} onClick={() => copyToClipboard(order_id)}
+        className="text-left font-mono text-sm font-medium text-foreground hover:underline hover:text-primary">
+        {shortenId(order_id)}
+      </button>
+    )
+  }
+
+  function sourceLabel(source: UnmatchedTransaction["source"]) {
+    if (source === "PURGED_ORDER") return t("admin.txidArchive")
+    if (source === "SYSTEM_DETECT") return t("admin.txidDetected")
+    return t(source === "USER_SUBMIT" ? "admin.txidSourceUser" : "admin.txidSourceSystem")
+  }
+
   const STATUS_OPTIONS: { value: TxidReviewStatus | ""; key: TranslationKey }[] = [
     { value: "", key: "admin.txidAllStatus" },
     { value: "PENDING_REVIEW", key: "admin.txidPendingReview" },
@@ -102,6 +121,7 @@ export default function AdminTxidReviewsPage() {
 
   const fetchList = async () => {
     setLoading(true)
+    setLoadFailed(false)
     try {
       const data = await withMockFallback(
         () => adminTxidReviewApi.getList({
@@ -111,9 +131,11 @@ export default function AdminTxidReviewsPage() {
         }),
         () => ({ list: [] as UnmatchedTransaction[], pagination: { page: 1, page_size: ITEMS_PER_PAGE, total: 0 } })
       )
+      if (!Array.isArray(data.list)) throw new Error("Invalid review list")
       setRecords(data.list)
       setTotal(data.pagination.total)
     } catch {
+      setLoadFailed(true)
       setRecords([])
       setTotal(0)
     } finally {
@@ -222,6 +244,15 @@ export default function AdminTxidReviewsPage() {
                     </div>
                   </td>
                 </tr>
+              ) : loadFailed ? (
+                <tr>
+                  <td colSpan={10} className="py-8 text-center text-sm">
+                    {t("admin.pageFailed")}
+                    <button type="button" onClick={fetchList} className="ml-3 text-primary hover:underline">
+                      {t("common.retry")}
+                    </button>
+                  </td>
+                </tr>
               ) : records.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-8 text-center text-sm text-muted-foreground">{t("admin.txidNoRecords")}</td>
@@ -232,13 +263,7 @@ export default function AdminTxidReviewsPage() {
                   return (
                     <tr key={record.id} className="border-b border-border/50 last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="px-4 py-3">
-                        <span
-                          className="cursor-pointer font-mono text-sm font-medium text-foreground underline-offset-4 transition-colors hover:underline hover:text-primary"
-                          title={record.order_id}
-                          onClick={() => copyToClipboard(record.order_id)}
-                        >
-                          {shortenId(record.order_id)}
-                        </span>
+                        {renderOrder(record)}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
@@ -263,7 +288,7 @@ export default function AdminTxidReviewsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-foreground">{chainLabel(record.chain)}</td>
-                      <td className="px-4 py-3 text-foreground">{record.expected_amount} USDT</td>
+                      <td className="px-4 py-3 text-foreground">{record.expected_amount != null ? `${record.expected_amount} USDT` : "-"}</td>
                       <td className="px-4 py-3 text-foreground">
                         {record.on_chain_amount != null ? `${record.on_chain_amount} USDT` : "-"}
                       </td>
@@ -271,10 +296,10 @@ export default function AdminTxidReviewsPage() {
                         {record.amount_diff != null ? (
                           <span className={cn(
                             "font-medium",
-                            record.amount_diff === 0 ? "text-emerald-600" :
-                            Math.abs(record.amount_diff) < 1 ? "text-amber-600" : "text-red-600"
+                            Number(record.amount_diff) === 0 ? "text-emerald-600" :
+                            Math.abs(Number(record.amount_diff)) < 1 ? "text-amber-600" : "text-red-600"
                           )}>
-                            {record.amount_diff > 0 ? "+" : ""}{record.amount_diff}
+                            {Number(record.amount_diff) > 0 ? "+" : ""}{record.amount_diff}
                           </span>
                         ) : "-"}
                       </td>
@@ -285,7 +310,7 @@ export default function AdminTxidReviewsPage() {
                             ? "bg-blue-500/10 text-blue-600"
                             : "bg-purple-500/10 text-purple-600"
                         )}>
-                          {record.source === "USER_SUBMIT" ? t("admin.txidSourceUser") : t("admin.txidSourceSystem")}
+                          {sourceLabel(record.source)}
                         </span>
                       </td>
                       <td className="px-4 py-3">{statusBadge(record.status, t)}</td>
@@ -302,7 +327,7 @@ export default function AdminTxidReviewsPage() {
                           >
                             <Eye className="h-4 w-4" />
                           </button>
-                          {record.status === "PENDING_REVIEW" && (
+                          {record.order_id && record.status === "PENDING_REVIEW" && (
                             <>
                               <button
                                 type="button"
@@ -404,13 +429,7 @@ export default function AdminTxidReviewsPage() {
                 <div className="grid grid-cols-2 gap-x-8 gap-y-4 text-sm">
                   <div className="flex flex-col gap-1">
                     <span className="text-muted-foreground">{t("admin.txidRelatedOrder")}</span>
-                    <span
-                      className="cursor-pointer font-mono font-medium text-foreground underline-offset-4 transition-colors hover:underline hover:text-primary"
-                      title={showDetail.order_id}
-                      onClick={() => copyToClipboard(showDetail.order_id)}
-                    >
-                      {shortenId(showDetail.order_id)}
-                    </span>
+                    {renderOrder(showDetail)}
                   </div>
                   <div className="flex flex-col gap-1">
                     <span className="text-muted-foreground">{t("admin.txidChain")}</span>
@@ -439,7 +458,7 @@ export default function AdminTxidReviewsPage() {
                   </div>
                   <div className="flex flex-col gap-1">
                     <span className="text-muted-foreground">{t("admin.txidExpected")}</span>
-                    <span className="font-medium text-foreground">{showDetail.expected_amount} USDT</span>
+                    <span className="font-medium text-foreground">{showDetail.expected_amount != null ? `${showDetail.expected_amount} USDT` : "-"}</span>
                   </div>
                   <div className="flex flex-col gap-1">
                     <span className="text-muted-foreground">{t("admin.txidOnChain")}</span>
@@ -452,17 +471,17 @@ export default function AdminTxidReviewsPage() {
                       <span className="text-muted-foreground">{t("admin.txidDiff")}</span>
                       <span className={cn(
                         "font-medium",
-                        showDetail.amount_diff === 0 ? "text-emerald-600" :
-                        Math.abs(showDetail.amount_diff) < 1 ? "text-amber-600" : "text-red-600"
+                        Number(showDetail.amount_diff) === 0 ? "text-emerald-600" :
+                        Math.abs(Number(showDetail.amount_diff)) < 1 ? "text-amber-600" : "text-red-600"
                       )}>
-                        {showDetail.amount_diff > 0 ? "+" : ""}{showDetail.amount_diff} USDT
+                        {Number(showDetail.amount_diff) > 0 ? "+" : ""}{showDetail.amount_diff} USDT
                       </span>
                     </div>
                   )}
                   <div className="flex flex-col gap-1">
                     <span className="text-muted-foreground">{t("admin.txidSource")}</span>
                     <span className="text-foreground">
-                      {showDetail.source === "USER_SUBMIT" ? t("admin.txidSourceUser") : t("admin.txidSourceSystem")}
+                      {sourceLabel(showDetail.source)}
                     </span>
                   </div>
                   {showDetail.on_chain_from && (
@@ -513,7 +532,7 @@ export default function AdminTxidReviewsPage() {
 
               </div>
               <div className="flex justify-end gap-3 border-t border-border px-6 py-4">
-                {showDetail.status === "PENDING_REVIEW" && (
+                {showDetail.order_id && showDetail.status === "PENDING_REVIEW" && (
                   <>
                     <button
                       type="button"

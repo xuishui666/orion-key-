@@ -1,6 +1,10 @@
 package com.orionkey;
 
 import com.orionkey.constant.ErrorCode;
+import com.orionkey.constant.CardKeyStatus;
+import com.orionkey.service.DeliveryWorker;
+import com.orionkey.service.DeliverService;
+import com.orionkey.service.SupportTelegramService;
 import com.orionkey.constant.OrderStatus;
 import com.orionkey.entity.*;
 import com.orionkey.exception.BusinessException;
@@ -31,6 +35,7 @@ import static org.mockito.Mockito.*;
 @SpringBootTest
 class OrderCreationConcurrencyTests {
     @Autowired OrderService service;
+    @Autowired DeliverService delivery;
     @Autowired OrderRepository orders;
     @Autowired OrderItemRepository items;
     @Autowired ProductRepository products;
@@ -101,6 +106,49 @@ class OrderCreationConcurrencyTests {
         } finally {
             var config = configs.findByConfigKey("max_pending_orders_per_user").orElseThrow();
             config.setConfigValue("5"); configs.saveAndFlush(config);
+        }
+    }
+
+    @Test
+    void pendingOrdersShareAvailabilityAndPaidShortageRecoversAfterRestock() {
+        var f = fixture();
+        try {
+            List<Order> buyers = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                String email = UUID.randomUUID() + "@example.com";
+                assertEquals(200, create(f, false, email, UUID.randomUUID().toString(), null));
+                Order order = orders.findTop20ByEmailIgnoreCaseAndIsDeletedOrderByCreatedAtDesc(email, 0).getFirst();
+                assertTrue(cards.findByOrderId(order.getId()).isEmpty());
+                assertEquals(1, cards.countByProductIdAndStatus(f.product(), CardKeyStatus.AVAILABLE));
+                buyers.add(order);
+            }
+            for (Order order : buyers) {
+                order.setStatus(OrderStatus.PAID);
+                order.setPaidAt(java.time.LocalDateTime.now());
+                orders.saveAndFlush(order);
+            }
+            UUID first = buyers.getFirst().getId(), second = buyers.getLast().getId();
+            var alerts = mock(SupportTelegramService.class);
+            OrderRepository queue = mock(OrderRepository.class);
+            when(queue.pendingDeliveryIds(any())).thenReturn(List.of(first, second)).thenReturn(List.of(second));
+            var worker = new DeliveryWorker(queue, delivery, alerts);
+            worker.runBatch();
+            assertEquals(OrderStatus.DELIVERED, orders.findById(first).orElseThrow().getStatus());
+            assertEquals(OrderStatus.PAID, orders.findById(second).orElseThrow().getStatus());
+            verify(alerts).notifyDeliveryFailure(contains(second.toString()));
+            CardKey extra = new CardKey();
+            extra.setProductId(f.product());
+            extra.setContent(UUID.randomUUID().toString());
+            cards.saveAndFlush(extra);
+            worker.runBatch();
+            delivery.deliverOrders(Map.of("order_ids", List.of(first.toString())));
+            assertEquals(1, cards.findByOrderId(first).size());
+            assertEquals(OrderStatus.DELIVERED, orders.findById(second).orElseThrow().getStatus());
+            assertEquals(extra.getId(), cards.findByOrderId(second).getFirst().getId());
+        } finally {
+            configs.findByConfigKey("max_pending_orders_per_user").ifPresent(config -> {
+                config.setConfigValue("5"); configs.saveAndFlush(config);
+            });
         }
     }
 

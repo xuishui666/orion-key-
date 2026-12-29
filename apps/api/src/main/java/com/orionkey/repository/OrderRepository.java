@@ -20,10 +20,15 @@ import java.util.UUID;
 
 public interface OrderRepository extends JpaRepository<Order, UUID> {
     List<Order> findTop20ByEmailIgnoreCaseAndIsDeletedOrderByCreatedAtDesc(String email, int isDeleted);
+    @Query("SELECT o.id FROM Order o WHERE o.status = com.orionkey.constant.OrderStatus.PAID " +
+            "AND o.isDeleted = 0 ORDER BY o.paidAt, o.id")
+    List<UUID> pendingDeliveryIds(Pageable pageable);
+
     @Query("SELECT o FROM Order o WHERE o.status IN (com.orionkey.constant.OrderStatus.PAID, com.orionkey.constant.OrderStatus.DELIVERED) AND o.paidAt >= :start AND o.paidAt < :end")
     List<Order> findPaidInRange(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
     @Modifying
-    @Query("UPDATE Order o SET o.isDeleted = 1 WHERE o.id IN :ids AND o.isDeleted = 0")
+    @Query("UPDATE Order o SET o.isDeleted = 1, o.version = o.version + 1 WHERE o.id IN :ids AND o.isDeleted = 0 " +
+            "AND o.status <> com.orionkey.constant.OrderStatus.PAID")
     int softDeleteByIds(@Param("ids") List<UUID> ids);
 
     Optional<Order> findByIdempotencyKey(String idempotencyKey);
