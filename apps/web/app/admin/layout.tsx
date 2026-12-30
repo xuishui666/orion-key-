@@ -1,20 +1,9 @@
-"use client"
+import type { ReactNode } from "react"
+import AdminShell from "./admin-shell"
 
-import React from "react"
-import { AdminSidebar } from "@/components/layout/admin-sidebar"
-import { useRequireAdmin } from "@/lib/hooks"
+// Keep admin HTML and RSC responses out of shared caches across releases.
+export const dynamic = "force-dynamic"
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const user = useRequireAdmin()
-
-  if (!user) return null
-
-  return (
-    <div className="min-h-screen bg-background">
-      <AdminSidebar />
-      <main className="md:ml-60 min-h-screen">
-        <div className="p-6 lg:p-8">{children}</div>
-      </main>
-    </div>
-  )
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return <AdminShell>{children}</AdminShell>
 }
